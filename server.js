@@ -81,6 +81,8 @@ const MIME = {
   ".webp": "image/webp",
   ".gif": "image/gif",
   ".avif": "image/avif",
+  ".heic": "image/heic",
+  ".heif": "image/heif",
   ".ico": "image/x-icon",
   ".json": "application/json",
   ".glb": "model/gltf-binary",
@@ -156,7 +158,7 @@ function sanitizeReply(r) {
 function sanitizeComment(c) {
   c = c || {};
   const rawUrl = typeof c.imageUrl === "string" ? c.imageUrl.trim().slice(0, 300) : "";
-  const imageUrl = /^\/uploads\/[a-zA-Z0-9._-]+\.(png|jpg|jpeg|webp|gif|avif)$/i.test(rawUrl) ? rawUrl : null;
+  const imageUrl = /^\/uploads\/[a-zA-Z0-9._-]+\.(png|jpg|jpeg|webp|gif|avif|heic|heif|svg)$/i.test(rawUrl) ? rawUrl : null;
   const type = ["pin","arrow","freehand","area","dimension","callout"].includes(c.type) ? c.type : "pin";
   const severity = ["blocker","suggestion","praise","question",null].includes(c.severity) ? c.severity : null;
   let status = ["open","resolved","verified"].includes(c.status) ? c.status : null;
@@ -281,58 +283,79 @@ function handleImageUpload(req, res) {
     size += c.length;
     if (size > MAX_IMAGE) {
       rejected = true;
-      res.writeHead(413, { "Content-Type": "application/json" });
-      res.end(JSON.stringify({ error: "Image too large (max 8 MB)" }));
-      req.destroy();
+      if (!res.headersSent) {
+        res.writeHead(413, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ error: "Image too large (max 8 MB)" }));
+      }
+      try { req.destroy(); } catch {}
       return;
     }
     chunks.push(c);
   });
   req.on("end", () => {
     if (rejected) return;
-    const buf = Buffer.concat(chunks);
-    if (!buf.length) {
-      res.writeHead(400, { "Content-Type": "application/json" });
-      return res.end(JSON.stringify({ error: "Empty image" }));
-    }
-    // magic byte sniff
-    const isPng = buf.length > 8 && buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47;
-    const isJpg = buf.length > 2 && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff;
-    const isGif = buf.length > 3 && buf[0] === 0x47 && buf[1] === 0x49 && buf[2] === 0x46;
-    const isWebp = buf.length > 12 && buf.toString("ascii", 0, 4) === "RIFF" && buf.toString("ascii", 8, 12) === "WEBP";
-    let ext = null;
-    if (isPng) ext = ".png";
-    else if (isJpg) ext = ".jpg";
-    else if (isGif) ext = ".gif";
-    else if (isWebp) ext = ".webp";
-    else {
-      // allow generic image/* via content-type fallback — trust extension header if sniff fails
-      const ct = String(req.headers["content-type"] || "").toLowerCase();
-      if (ct.includes("jpeg") || ct.includes("jpg")) ext = ".jpg";
-      else if (ct.includes("png")) ext = ".png";
-      else if (ct.includes("webp")) ext = ".webp";
-      else if (ct.includes("gif")) ext = ".gif";
-      else if (ct.includes("avif")) ext = ".avif";
-    }
-    if (!ext) {
-      res.writeHead(400, { "Content-Type": "application/json" });
-      return res.end(JSON.stringify({ error: "Unsupported image — use PNG, JPG, WebP or GIF" }));
-    }
-    const provided = String(req.headers["x-file-name"] || "image").replace(/[^a-zA-Z0-9._-]/g, "").slice(0, 40) || "image";
-    const base = provided.replace(/\.[a-z0-9]+$/i, "");
-    const name = "img-" + Date.now() + "-" + base.slice(0, 24) + ext;
     try {
+      const buf = Buffer.concat(chunks);
+      if (!buf.length) {
+        res.writeHead(400, { "Content-Type": "application/json" });
+        return res.end(JSON.stringify({ error: "Empty image" }));
+      }
+      // magic byte sniff — be permissive, support more types
+      const isPng = buf.length > 8 && buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47;
+      const isJpg = buf.length > 2 && buf[0] === 0xff && buf[1] === 0xd8;
+      const isGif = buf.length > 3 && buf[0] === 0x47 && buf[1] === 0x49 && buf[2] === 0x46;
+      const isWebp = buf.length > 12 && buf.toString("ascii", 0, 4) === "RIFF" && buf.toString("ascii", 8, 12) === "WEBP";
+      const isAvif = buf.length > 12 && buf.toString("ascii", 4, 8) === "ftyp" && buf.toString("ascii", 8, 12).includes("avif");
+      const isHeic = buf.length > 12 && buf.toString("ascii", 4, 8) === "ftyp" && (buf.toString("ascii", 8, 12).includes("heic") || buf.toString("ascii", 8, 12).includes("heif"));
+      const isSvg = buf.length > 5 && buf.toString("utf8", 0, 5).trim().toLowerCase().startsWith("<svg") || buf.toString("utf8", 0, 100).includes("<svg");
+      let ext = null;
+      if (isPng) ext = ".png";
+      else if (isJpg) ext = ".jpg";
+      else if (isGif) ext = ".gif";
+      else if (isWebp) ext = ".webp";
+      else if (isAvif) ext = ".avif";
+      else if (isHeic) ext = ".heic";
+      else if (isSvg) ext = ".svg";
+      else {
+        const ct = String(req.headers["content-type"] || "").toLowerCase();
+        const xName = String(req.headers["x-file-name"] || "").toLowerCase();
+        if (ct.includes("jpeg") || ct.includes("jpg") || xName.endsWith(".jpg") || xName.endsWith(".jpeg")) ext = ".jpg";
+        else if (ct.includes("png") || xName.endsWith(".png")) ext = ".png";
+        else if (ct.includes("webp") || xName.endsWith(".webp")) ext = ".webp";
+        else if (ct.includes("gif") || xName.endsWith(".gif")) ext = ".gif";
+        else if (ct.includes("avif") || xName.endsWith(".avif")) ext = ".avif";
+        else if (ct.includes("heic") || ct.includes("heif") || xName.endsWith(".heic") || xName.endsWith(".heif")) ext = ".heic";
+        else if (ct.includes("svg") || xName.endsWith(".svg")) ext = ".svg";
+        else if (ct.startsWith("image/")) ext = ".png"; // generic fallback for any image/*
+      }
+      if (!ext) {
+        res.writeHead(400, { "Content-Type": "application/json" });
+        return res.end(JSON.stringify({ error: "Unsupported image — use PNG, JPG, WebP, GIF, HEIC or SVG" }));
+      }
+      // sanitize filename, keep extension from detected ext, not from user
+      const provided = String(req.headers["x-file-name"] || "image").replace(/[^a-zA-Z0-9._-]/g, "").slice(0, 40) || "image";
+      const base = provided.replace(/\.[a-z0-9]+$/i, "").slice(0, 24) || "image";
+      const name = "img-" + Date.now() + "-" + base + ext;
       fs.mkdirSync(UPLOADS, { recursive: true });
-      fs.writeFileSync(path.join(UPLOADS, name), buf);
+      const outPath = path.join(UPLOADS, name);
+      // prevent path traversal and ensure inside UPLOADS
+      if (!outPath.startsWith(UPLOADS)) throw new Error("Invalid path");
+      fs.writeFileSync(outPath, buf);
+      const url = "/uploads/" + name;
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(JSON.stringify({ url, name, bytes: buf.length }));
     } catch (e) {
-      res.writeHead(500, { "Content-Type": "application/json" });
-      return res.end(JSON.stringify({ error: "Failed to save image" }));
+      console.error("[image] upload failed:", e.message, e.stack);
+      if (!res.headersSent) {
+        res.writeHead(500, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ error: "Failed to save image: " + e.message }));
+      }
     }
-    const url = "/uploads/" + name;
-    res.writeHead(200, { "Content-Type": "application/json" });
-    res.end(JSON.stringify({ url, name, bytes: buf.length }));
   });
-  req.on("error", () => { try { if (!res.headersSent) { res.writeHead(500); res.end(); } } catch (_) {} });
+  req.on("error", (err) => {
+    console.error("[image] req error:", err.message);
+    try { if (!res.headersSent) { res.writeHead(500, { "Content-Type": "application/json" }); res.end(JSON.stringify({ error: "Upload error" })); } } catch {}
+  });
 }
 
 server.on("upgrade", (req, socket, head) => {

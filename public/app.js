@@ -834,8 +834,8 @@ function clearComposeImage() {
 }
 function setComposeImageFile(file) {
   if (!file) return;
-  const okTypes = ["image/png", "image/jpeg", "image/jpg", "image/webp", "image/gif", "image/avif"];
-  const isImage = okTypes.includes(file.type) || /\.(png|jpe?g|webp|gif|avif)$/i.test(file.name);
+  const okTypes = ["image/png", "image/jpeg", "image/jpg", "image/webp", "image/gif", "image/avif", "image/heic", "image/heif", "image/svg+xml"];
+  const isImage = okTypes.includes(file.type) || /\.(png|jpe?g|webp|gif|avif|heic|heif|svg)$/i.test(file.name);
   if (!isImage) { toast("Please attach a PNG, JPG, WebP or GIF", "err"); return; }
   if (file.size > 8 * 1024 * 1024) { toast("Image too large — max 8 MB", "err"); return; }
   if (pendingImageObjectUrl) URL.revokeObjectURL(pendingImageObjectUrl);
