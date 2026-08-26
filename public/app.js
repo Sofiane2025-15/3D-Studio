@@ -1,4 +1,4 @@
-/* ======================= Standio — 3D Event Stand Review ======================= */
+﻿/* ======================= Standio â€” 3D Event Stand Review ======================= */
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
@@ -106,7 +106,7 @@ function ensureMe() {
 }
 let me = ensureMe();
 
-/* Firebase Auth — Google sign-in */
+/* Firebase Auth â€” Google sign-in */
 function showAuthModal() {
   $("#authModal").classList.remove("hidden");
   setTimeout(() => $("#authNameInput").focus(), 50);
@@ -127,7 +127,7 @@ if (firebaseReady) {
 }
 
 $("#btnGoogleSignIn").addEventListener("click", async () => {
-  if (!firebaseReady) { toast("Firebase not configured — add config to firebase-config.js", "err"); return; }
+  if (!firebaseReady) { toast("Firebase not configured â€” add config to firebase-config.js", "err"); return; }
   try {
     await signInWithPopup(firebaseAuth, new GoogleAuthProvider());
     hideAuthModal();
@@ -191,7 +191,7 @@ $("#shareQrBtn").addEventListener("click", () => {
 });
 $("#shareEmailBtn").addEventListener("click", () => {
   const url = $("#shareUrl").value;
-  window.open("mailto:?subject=" + encodeURIComponent("Review this 3D stand — Standio") + "&body=" + encodeURIComponent("Open the stand review here:\n\n" + url), "_blank");
+  window.open("mailto:?subject=" + encodeURIComponent("Review this 3D stand â€” Standio") + "&body=" + encodeURIComponent("Open the stand review here:\n\n" + url), "_blank");
 });
 $("#shareEmbedBtn").addEventListener("click", async () => {
   const url = $("#shareUrl").value;
@@ -251,7 +251,7 @@ $("#projectCreateBtn").addEventListener("click", () => {
 });
 $("#projectClose")?.addEventListener("click", () => $("#projectModal").classList.add("hidden"));
 
-/* me chip — open auth or rename */
+/* me chip â€” open auth or rename */
 $("#meChip").addEventListener("click", () => {
   if (!me.name || me.name.startsWith("Guest ")) { showAuthModal(); return; }
   $("#renameInput").value = me.name;
@@ -268,7 +268,7 @@ $("#meChip").addEventListener("dblclick", async () => {
   }
 });
 
-/* ------------------------------- state — advanced ------------------------------- */
+/* ------------------------------- state â€” advanced ------------------------------- */
 const state = {
   comments: [],
   approvals: {},
@@ -298,7 +298,7 @@ renderer.toneMappingExposure = 1.0;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 
 const scene = new THREE.Scene();
-scene.fog = new THREE.Fog(0xf8f9fb, 12, 26);
+scene.fog = new THREE.Fog(0xf7f6f4, 12, 26);
 
 const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 100);
 camera.position.set(5.4, 3.0, 6.2);
@@ -323,7 +323,7 @@ controls.addEventListener("change", ()=>{
   if (wsReady) sendRaw({ type: "presence:camera", pos: [camera.position.x,camera.position.y,camera.position.z], target: [controls.target.x,controls.target.y,controls.target.z], fov: camera.fov });
 });
 
-const hemi = new THREE.HemisphereLight(0xffffff, 0xe8e8ec, 0.45);
+const hemi = new THREE.HemisphereLight(0xfffdf9, 0xeceae7, 0.5);
 scene.add(hemi);
 const key = new THREE.DirectionalLight(0xffffff, 1.15);
 key.position.set(5, 8, 4);
@@ -348,7 +348,7 @@ groundShadow.position.y = 0.002;
 groundShadow.receiveShadow = true;
 scene.add(groundShadow);
 
-const grid = new THREE.GridHelper(12, 12, 0xe5e7eb, 0xf3f4f6);
+const grid = new THREE.GridHelper(12, 12, 0xd6d3cf, 0xebe9e6);
 grid.position.y = 0.001;
 grid.material.transparent = true;
 grid.material.opacity = 0.55;
@@ -356,7 +356,7 @@ scene.add(grid);
 
 const ring = new THREE.Mesh(
   new THREE.RingGeometry(1.9, 1.94, 64),
-  new THREE.MeshBasicMaterial({ color: 0xd1d5db, transparent: true, opacity: 0.35, side: THREE.DoubleSide })
+  new THREE.MeshBasicMaterial({ color: 0xc9c5c0, transparent: true, opacity: 0.35, side: THREE.DoubleSide })
 );
 ring.rotation.x = -Math.PI / 2;
 ring.position.y = 0.003;
@@ -393,7 +393,7 @@ function currentViewBox() {
 }
 
 function loadModelInto(url, name, root, isCompare) {
-  toast("Loading " + name + (isCompare ? " for comparison…" : "…"), "info");
+  toast("Loading " + name + (isCompare ? " for comparisonâ€¦" : "â€¦"), "info");
   loader.load(
     url,
     (gltf) => {
@@ -480,7 +480,7 @@ function flyTo(pos) {
   tweenCamera(pos.clone().add(dir.multiplyScalar(3.4)), pos.clone(), null);
 }
 
-/* pin compose marker — Apple blue */
+/* pin compose marker â€” Apple blue */
 const marker = new THREE.Mesh(
   new THREE.SphereGeometry(0.045, 20, 20),
   new THREE.MeshBasicMaterial({ color: 0x0071e3 })
@@ -494,7 +494,7 @@ const markerRing = new THREE.Mesh(
 markerRing.visible = false;
 scene.add(markerRing);
 
-/* ------------------------------- picking — advanced (point+normal+camera) ------------------------------- */
+/* ------------------------------- picking â€” advanced (point+normal+camera) ------------------------------- */
 const raycaster = new THREE.Raycaster();
 const ndc = new THREE.Vector2();
 function captureCamera() {
@@ -536,11 +536,11 @@ function createPin(c) {
   const t = c.type || "pin";
   const p = el("div", "pin type-" + t + (c.resolved ? " resolved" : "") + (hasImg ? " has-image" : "") + (c.severity==="blocker" ? " severity-blocker" : ""));
   p.style.setProperty("--c", `hsl(${c.authorHue || 220} 62% 46%)`);
-  const typeIcon = t==="arrow" ? "→" : t==="area" ? "▭" : t==="dimension" ? "↔" : t==="callout" ? "💬" : "";
+  const typeIcon = t==="arrow" ? "â†’" : t==="area" ? "â–­" : t==="dimension" ? "â†”" : t==="callout" ? "ðŸ’¬" : "";
   const badge = hasImg ? '<i class="pin-img" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="white" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="1.5" y="2.5" width="13" height="9.5" rx="1.8"/><path d="M1.5 9.2l3-2.7 2.8 2 2.1-1.5 4.1 3.2"/><circle cx="11" cy="5.2" r="1" fill="white" stroke="none"/></svg></i>' : "";
   const sevDot = c.severity ? `<i class="pin-sev sev-${c.severity}" title="${c.severity}"></i>` : "";
   p.innerHTML = "<span>1</span>" + badge + sevDot;
-  p.title = `[${t}] ${c.author}: ${c.text.slice(0, 80)}` + (hasImg ? " · 📎" : "") + (c.assignedTo ? ` · @${c.assignedTo}` : "") + (c.severity ? ` · ${c.severity}` : "");
+  p.title = `[${t}] ${c.author}: ${c.text.slice(0, 80)}` + (hasImg ? " Â· ðŸ“Ž" : "") + (c.assignedTo ? ` Â· @${c.assignedTo}` : "") + (c.severity ? ` Â· ${c.severity}` : "");
   p.dataset.type = t;
   p.addEventListener("click", (e) => {
     e.stopPropagation();
@@ -607,7 +607,7 @@ function syncPins() {
     p.el.classList.toggle("has-image", !!c.imageUrl);
     p.el.classList.toggle("severity-blocker", c.severity==="blocker");
     // title already set on create, refresh for live severity changes
-    p.el.title = `[${c.type||"pin"}] ${c.author}: ${c.text.slice(0, 80)}` + (c.imageUrl ? " · 📎" : "") + (c.assignedTo ? ` · @${c.assignedTo}` : "") + (c.severity ? ` · ${c.severity}` : "") + ` · ${c.status}`;
+    p.el.title = `[${c.type||"pin"}] ${c.author}: ${c.text.slice(0, 80)}` + (c.imageUrl ? " Â· ðŸ“Ž" : "") + (c.assignedTo ? ` Â· @${c.assignedTo}` : "") + (c.severity ? ` Â· ${c.severity}` : "") + ` Â· ${c.status}`;
   });
   if (selectedPin && !state.comments.some((c) => c.id === selectedPin)) selectedPin = null;
 }
@@ -651,7 +651,7 @@ function selectPin(id) {
   });
 }
 
-/* ------------------------------- render: comments — with image reference ------------------------------- */
+/* ------------------------------- render: comments â€” with image reference ------------------------------- */
 function openLightbox(url, caption) {
   const lb = $("#imageLightbox");
   if (!lb) return;
@@ -685,11 +685,11 @@ function renderComments() {
     const empty = $("#cmtEmpty");
     empty.style.display = "";
     empty.querySelector("b").textContent = "No matches";
-    empty.querySelector("span").textContent = `No ${inboxFilter} items — try All.`;
+    empty.querySelector("span").textContent = `No ${inboxFilter} items â€” try All.`;
   } else if (filtered.length) {
     const empty = $("#cmtEmpty");
     empty.querySelector("b").textContent = "No feedback yet";
-    empty.querySelector("span").textContent = "Click the stand to pin a comment. Precise, contextual feedback — synced live.";
+    empty.querySelector("span").textContent = "Click the stand to pin a comment. Precise, contextual feedback â€” synced live.";
   }
   filtered.forEach((c, idx) => {
     const i = allSorted.indexOf(c);
@@ -700,7 +700,7 @@ function renderComments() {
     const typeLabel = c.type || "pin";
     const sev = c.severity;
     const sevClass = sev ? ` sev-${sev}` : "";
-    const sevIcon = sev==="blocker" ? "■" : sev==="suggestion" ? "●" : sev==="question" ? "?" : sev==="praise" ? "★" : "";
+    const sevIcon = sev==="blocker" ? "â– " : sev==="suggestion" ? "â—" : sev==="question" ? "?" : sev==="praise" ? "â˜…" : "";
     const item = el("div", "cmt" + (c.id === selectedPin ? " sel" : "") + (c.status==="resolved" ? " resolved" : "") + (isVerified ? " verified" : "") + (hasImg ? " has-image" : "") + ` type-${typeLabel}`);
     const safeImg = hasImg ? esc(c.imageUrl) : "";
     const alt = hasImg ? `Reference for pin #${i + 1}` : "";
@@ -720,10 +720,10 @@ function renderComments() {
          </div>
          <div class="cmt-text">${esc(c.text)}</div>
          ${hasImg ? `<button class="cmt-thumb" data-act="image" title="View reference" aria-label="View image"><img src="${safeImg}" alt="${esc(alt)}" loading="lazy"/><span class="cmt-thumb-zoom">${ICONS.eye}</span></button>` : ""}
-         ${c.camera ? `<div class="cmt-camera" title="Exact camera saved — click locate to replay">&#9673; camera saved · ${c.camera.fov?Math.round(c.camera.fov):42}°</div>` : ""}
+         ${c.camera ? `<div class="cmt-camera" title="Exact camera saved â€” click locate to replay">&#9673; camera saved Â· ${c.camera.fov?Math.round(c.camera.fov):42}Â°</div>` : ""}
          ${replies.length ? `<div class="cmt-replies">${replies.map(r=>`<div class="cmt-reply"><div class="cmt-reply-head"><span class="cmt-reply-author" style="color:hsl(${r.authorHue||220} 62% 46%)">${esc(r.author)}</span><span class="cmt-reply-time">${timeAgo(r.ts)}</span></div><div class="cmt-reply-text">${esc(r.text)}</div></div>`).join("")}</div>` : ""}
          <div class="cmt-reply-box hidden" data-reply-box="${c.id}">
-           <input class="cmt-reply-input" placeholder="Reply… @name" maxlength="500" data-reply-input="${c.id}"/>
+           <input class="cmt-reply-input" placeholder="Replyâ€¦ @name" maxlength="500" data-reply-input="${c.id}"/>
            <button class="btn-ghost vbtn" data-act="send-reply">Reply</button>
          </div>
          ${c.normal ? `<div class="cmt-meta">normal ${c.normal.map(n=>n.toFixed(2)).join(", ")}</div>` : ""}
@@ -735,7 +735,7 @@ function renderComments() {
          ${mine || c.author === "Standio AI" ? `<button class="mini del" data-act="del" title="Delete">${ICONS.trash}</button>` : ""}
        </div>`;
     const thumb = item.querySelector('[data-act="image"]');
-    if (thumb) thumb.addEventListener("click", (e) => { e.stopPropagation(); openLightbox(c.imageUrl, `${c.author} · #${i+1} ${c.type||"pin"} — ${c.text.slice(0,90)}`); });
+    if (thumb) thumb.addEventListener("click", (e) => { e.stopPropagation(); openLightbox(c.imageUrl, `${c.author} Â· #${i+1} ${c.type||"pin"} â€” ${c.text.slice(0,90)}`); });
     const replyBox = item.querySelector(`[data-reply-box="${c.id}"]`);
     const replyInput = item.querySelector(`[data-reply-input="${c.id}"]`);
     item.addEventListener("click", (e) => {
@@ -804,7 +804,7 @@ function renderApprovals() {
   const banner = $("#approvalBanner");
   banner.className = "approval-banner " + os.tone;
   banner.innerHTML = os.icon +
-    `<div><b>${os.label}</b><span>${os.total ? os.approved + " of " + os.total + " reviewer" + (os.total === 1 ? "" : "s") + " approved" : "No decisions yet — be the first to review the stand"}</span></div>`;
+    `<div><b>${os.label}</b><span>${os.total ? os.approved + " of " + os.total + " reviewer" + (os.total === 1 ? "" : "s") + " approved" : "No decisions yet â€” be the first to review the stand"}</span></div>`;
   $("#approvalList").innerHTML = "";
   $("#apprEmpty").classList.toggle("hidden", entries.length > 0);
   for (const [id, a] of entries) {
@@ -850,15 +850,15 @@ function renderWorkflow(){
   });
   if (hist) {
     const h = state.workflow?.history || [];
-    if (!h.length) hist.innerHTML = `<div class="wf-history-empty">Draft → ship when ready. Click a stage above.</div>`;
+    if (!h.length) hist.innerHTML = `<div class="wf-history-empty">Draft â†’ ship when ready. Click a stage above.</div>`;
     else {
       const last = h[h.length-1];
-      hist.innerHTML = `<div class="wf-history-row">${esc(last.by)} moved <b>${esc(WORKFLOW_LABELS[last.from]||last.from)}</b> → <b>${esc(WORKFLOW_LABELS[last.to]||last.to)}</b> · ${timeAgo(last.ts)}</div>`;
+      hist.innerHTML = `<div class="wf-history-row">${esc(last.by)} moved <b>${esc(WORKFLOW_LABELS[last.from]||last.from)}</b> â†’ <b>${esc(WORKFLOW_LABELS[last.to]||last.to)}</b> Â· ${timeAgo(last.ts)}</div>`;
     }
   }
 }
 
-/* peer camera frustum — lightweight ghost */
+/* peer camera frustum â€” lightweight ghost */
 const peerCameras = new Map();
 function updatePeerCamera(p){
   // p: {id, name, hue, pos, target}
@@ -982,7 +982,7 @@ function applyEvent(kind, p) {
   }
 }
 
-/* ------------------------------- compose — advanced markup + image ------------------------------- */
+/* ------------------------------- compose â€” advanced markup + image ------------------------------- */
 let pendingPoint = null;
 let pendingNormal = null;
 let pendingCamera = null;
@@ -1018,7 +1018,7 @@ function setComposeImageFile(file) {
   const okTypes = ["image/png", "image/jpeg", "image/jpg", "image/webp", "image/gif", "image/avif", "image/heic", "image/heif", "image/svg+xml"];
   const isImage = okTypes.includes(file.type) || /\.(png|jpe?g|webp|gif|avif|heic|heif|svg)$/i.test(file.name);
   if (!isImage) { toast("Please attach a PNG, JPG, WebP or GIF", "err"); return; }
-  if (file.size > 8 * 1024 * 1024) { toast("Image too large — max 8 MB", "err"); return; }
+  if (file.size > 8 * 1024 * 1024) { toast("Image too large â€” max 8 MB", "err"); return; }
   if (pendingImageObjectUrl) URL.revokeObjectURL(pendingImageObjectUrl);
   pendingImageFile = file;
   pendingImageObjectUrl = URL.createObjectURL(file);
@@ -1080,7 +1080,7 @@ function openCompose(info, preset = "") {
   markerRing.position.copy(pendingPoint);
   marker.visible = markerRing.visible = true;
   const n = pendingNormal;
-  $("#composePos").textContent = `Pinned at (${pendingPoint.x.toFixed(1)}, ${pendingPoint.y.toFixed(1)}, ${pendingPoint.z.toFixed(1)}) · n(${n.x.toFixed(1)},${n.y.toFixed(1)},${n.z.toFixed(1)})`;
+  $("#composePos").textContent = `Pinned at (${pendingPoint.x.toFixed(1)}, ${pendingPoint.y.toFixed(1)}, ${pendingPoint.z.toFixed(1)}) Â· n(${n.x.toFixed(1)},${n.y.toFixed(1)},${n.z.toFixed(1)})`;
   $("#composeText").value = preset;
   clearComposeImage();
   setComposeMarkupType(pendingMarkupType);
@@ -1108,11 +1108,11 @@ async function submitCompose() {
   const btn = $("#composeSend");
   const hadImage = !!pendingImageFile;
   btn.disabled = true;
-  btn.textContent = hadImage ? "Uploading…" : "Pinning…";
+  btn.textContent = hadImage ? "Uploadingâ€¦" : "Pinningâ€¦";
   let imageUrl = null;
   try {
     if (pendingImageFile) {
-      toast("Uploading reference…", "info");
+      toast("Uploading referenceâ€¦", "info");
       imageUrl = await uploadPendingImage();
     }
   } catch (err) {
@@ -1143,7 +1143,7 @@ async function submitCompose() {
   toast(pendingMarkupType!=="pin" ? `${pendingMarkupType} pinned` : hadImage ? "Comment + image pinned" : "Pin added");
 }
 
-/* compose image interactions — Apple minimal drag/paste/file */
+/* compose image interactions â€” Apple minimal drag/paste/file */
 (function initComposeImageUI() {
   const zone = $("#composeImageZone");
   const input = $("#composeImageInput");
@@ -1253,8 +1253,8 @@ function setMode(mode) {
   $("#hint").innerHTML = measureMode
     ? "<b>Measure:</b> click two points on the stand to get the distance"
     : commentMode
-      ? "<b>Comment mode ON:</b> click the stand to pin — Esc to exit"
-      : "Drag to orbit · Scroll to zoom · Press <b>C</b> or tap <b>Comment</b> to pin feedback";
+      ? "<b>Comment mode ON:</b> click the stand to pin â€” Esc to exit"
+      : "Drag to orbit Â· Scroll to zoom Â· Press <b>C</b> or tap <b>Comment</b> to pin feedback";
   if (!measureMode) clearMeasurements();
 }
 
@@ -1328,7 +1328,7 @@ $("#urlLoad").addEventListener("click", async () => {
   const url = $("#urlInput").value.trim();
   if (!url) return;
   $("#urlModal").classList.add("hidden");
-  toast("Fetching model…", "info");
+  toast("Fetching modelâ€¦", "info");
   try {
     const res = await fetch(url);
     if (!res.ok) throw new Error("HTTP " + res.status);
@@ -1370,7 +1370,7 @@ async function uploadGLB(file) {
   const isGlb = file.name.toLowerCase().endsWith(".glb") || file.type === "model/gltf-binary";
   if (!isGlb) return toast("Please drop a .glb file", "err");
   if (file.size > 30 * 1024 * 1024) return toast("File too large (max 30 MB)", "err");
-  toast("Uploading " + file.name + "…", "info");
+  toast("Uploading " + file.name + "â€¦", "info");
   try {
     await postUpload(await file.arrayBuffer(), file.name);
   } catch (err) {
@@ -1415,8 +1415,8 @@ function renderVersionDiff(){
   const dFoot = (sB.x*sB.z - sA.x*sA.z).toFixed(2);
   const warn = Math.abs(+dH) > 0.15 || Math.abs(+dW) > 0.2;
   diffEl.classList.remove("hidden");
-  diffEl.innerHTML = `<div class="vd-head"><b>Diff A → B</b><span class="${warn?"vd-warn":"vd-ok"}">${warn?"Review needed":"Minor change"}</span></div>
-    <div class="vd-grid"><span>W ${sA.x.toFixed(2)} → ${sB.x.toFixed(2)} <em>Δ${dW}m</em></span><span>H ${sA.y.toFixed(2)} → ${sB.y.toFixed(2)} <em>Δ${dH}m</em></span><span>D ${sA.z.toFixed(2)} → ${sB.z.toFixed(2)} <em>Δ${dD}m</em></span><span>Foot ${ (sA.x*sA.z).toFixed(2)} → ${(sB.x*sB.z).toFixed(2)} <em>Δ${dFoot}m²</em></span></div>
+  diffEl.innerHTML = `<div class="vd-head"><b>Diff A â†’ B</b><span class="${warn?"vd-warn":"vd-ok"}">${warn?"Review needed":"Minor change"}</span></div>
+    <div class="vd-grid"><span>W ${sA.x.toFixed(2)} â†’ ${sB.x.toFixed(2)} <em>Î”${dW}m</em></span><span>H ${sA.y.toFixed(2)} â†’ ${sB.y.toFixed(2)} <em>Î”${dH}m</em></span><span>D ${sA.z.toFixed(2)} â†’ ${sB.z.toFixed(2)} <em>Î”${dD}m</em></span><span>Foot ${ (sA.x*sA.z).toFixed(2)} â†’ ${(sB.x*sB.z).toFixed(2)} <em>Î”${dFoot}mÂ²</em></span></div>
     <div class="vd-note">Green = compare B side-by-side. Check aisle clearance if footprint grew.</div>`;
 }
 function renderVersions() {
@@ -1431,7 +1431,7 @@ function renderVersions() {
     row.innerHTML =
       `<div class="vrow-main">
          <div class="vrow-name">${esc(m.name)}</div>
-         <div class="vrow-meta">${m.ts ? timeAgo(m.ts) : "built-in"} · ${esc(m.addedBy || "Team")}${m.bytes ? " · " + fmtBytes(m.bytes) : ""}</div>
+         <div class="vrow-meta">${m.ts ? timeAgo(m.ts) : "built-in"} Â· ${esc(m.addedBy || "Team")}${m.bytes ? " Â· " + fmtBytes(m.bytes) : ""}</div>
        </div>
        ${isActive ? '<span class="pill ok">Active</span>' : m.id === "default" ? '<span class="pill">default</span>' : ""}
        ${!isActive ? '<button class="btn-ghost vbtn" data-act="activate">Activate</button>' : ""}
@@ -1477,7 +1477,7 @@ function renderCompareChip() {
   chip.innerHTML =
     '<span class="cc-tag">A</span><span class="cc-name">' + esc(state.activeModel ? state.activeModel.name : "active") + "</span>" +
     '<span class="cc-vs">vs</span><span class="cc-tag b">B</span><span class="cc-name">' + esc(compare.name) + "</span>" +
-    '<span class="cc-exit">✕ Exit</span>';
+    '<span class="cc-exit">âœ• Exit</span>';
 }
 $("#compareChip").addEventListener("click", stopCompare);
 
@@ -1524,7 +1524,7 @@ $("#btnChanges").addEventListener("click", () => setPendingChoice("changes"));
 $("#btnSubmitApproval").addEventListener("click", () => {
   if (!pendingChoice) return toast("Pick a decision first", "err");
   send({ type: "approval:set", status: pendingChoice, note: $("#approvalNote").value.trim() });
-  toast(pendingChoice === "approved" ? "Decision saved — approved" : "Decision saved — changes requested");
+  toast(pendingChoice === "approved" ? "Decision saved â€” approved" : "Decision saved â€” changes requested");
 });
 $("#btnClearApproval").addEventListener("click", () => {
   send({ type: "approval:set", status: null });
@@ -1584,7 +1584,7 @@ window.addEventListener("keydown", (e) => {
   if (e.key === "r" || e.key === "R") { if (modelBox) fitCameraTo(currentViewBox(), true); }
 });
 
-/* ------------------------------- AI review — advanced co-designer ------------------------------- */
+/* ------------------------------- AI review â€” advanced co-designer ------------------------------- */
 function analyzeModel(root) {
   const box = new THREE.Box3().setFromObject(modelRoot);
   const s = box.getSize(new THREE.Vector3());
@@ -1639,39 +1639,39 @@ function buildFindings(st) {
   const cats = { compliance: "Compliance", ergonomics:"Ergonomics", brand:"Brand", hierarchy:"Hierarchy", density:"Density", lighting:"Lighting" };
   // 1 compliance height
   if (st.h >= 2.0 && st.h <= 3.3) {
-    F.push({ tone:"ok", cat: cats.compliance, conf: 92, title:"Height compliant — sweet spot", body:`Total ${st.h.toFixed(2)}m is in 2.0–3.3m aisle window. Tall enough for sightlines, under most hall caps (3.5m).`, anchor:[0,st.h,0], fix:"No action. Keep 2.2–3.0m for invite feel." });
+    F.push({ tone:"ok", cat: cats.compliance, conf: 92, title:"Height compliant â€” sweet spot", body:`Total ${st.h.toFixed(2)}m is in 2.0â€“3.3m aisle window. Tall enough for sightlines, under most hall caps (3.5m).`, anchor:[0,st.h,0], fix:"No action. Keep 2.2â€“3.0m for invite feel." });
   } else if (st.h < 2.0) {
-    F.push({ tone:"warn", cat: cats.compliance, conf: 88, title:"Short — may disappear in aisle", body:`${st.h.toFixed(2)}m reads low. In 2.2–3.0m sweet spot stands signal presence.`, anchor:[0,st.h,0], fix:"Raise header/totem +0.4m, preserve 1.0m counter." });
+    F.push({ tone:"warn", cat: cats.compliance, conf: 88, title:"Short â€” may disappear in aisle", body:`${st.h.toFixed(2)}m reads low. In 2.2â€“3.0m sweet spot stands signal presence.`, anchor:[0,st.h,0], fix:"Raise header/totem +0.4m, preserve 1.0m counter." });
   } else {
-    F.push({ tone:"warn", cat: cats.compliance, conf: 96, title:"Tall — check venue cap", body:`${st.h.toFixed(2)}m exceeds 3.3m comfort, risks 3.5m hall cap.`, anchor:[0,st.h,0], fix:"Confirm venue clearance; shave 0.2m or make top demountable." });
+    F.push({ tone:"warn", cat: cats.compliance, conf: 96, title:"Tall â€” check venue cap", body:`${st.h.toFixed(2)}m exceeds 3.3m comfort, risks 3.5m hall cap.`, anchor:[0,st.h,0], fix:"Confirm venue clearance; shave 0.2m or make top demountable." });
   }
   // 2 footprint
-  if (st.footprint > 12) F.push({ tone:"warn", cat:cats.compliance, conf:78, title:"Large footprint — aisle risk", body:`Footprint ${st.footprint.toFixed(1)}m² with ${st.w.toFixed(1)}×${st.d.toFixed(1)}m may encroach 1.2m aisle.`, anchor:[st.w*0.4,0.1,st.d*0.4], fix:"Pull 0.15m inset, verify floor plan." });
-  else if (st.footprint < 4) F.push({ tone:"info", cat:cats.density, conf:71, title:"Compact — maximize vertical", body:`Small ${st.footprint.toFixed(1)}m² footprint is efficient. Use height + totem for visibility.`, anchor:[0,st.h*0.5,0], fix:"Add 2.4m totem at rear." });
+  if (st.footprint > 12) F.push({ tone:"warn", cat:cats.compliance, conf:78, title:"Large footprint â€” aisle risk", body:`Footprint ${st.footprint.toFixed(1)}mÂ² with ${st.w.toFixed(1)}Ã—${st.d.toFixed(1)}m may encroach 1.2m aisle.`, anchor:[st.w*0.4,0.1,st.d*0.4], fix:"Pull 0.15m inset, verify floor plan." });
+  else if (st.footprint < 4) F.push({ tone:"info", cat:cats.density, conf:71, title:"Compact â€” maximize vertical", body:`Small ${st.footprint.toFixed(1)}mÂ² footprint is efficient. Use height + totem for visibility.`, anchor:[0,st.h*0.5,0], fix:"Add 2.4m totem at rear." });
   // 3 palette
   const sat = st.areas.saturated / Math.max(1, st.areas.total);
   const satPct = Math.round(sat*100);
-  if (sat >= 0.14) F.push({ tone:"ok", cat:cats.brand, conf:84, title:"Strong brand punch", body:`${satPct}% saturated surfaces — will pop from 10m.`, anchor:[0,st.h*0.5,0], fix:"Keep saturated on header + totems, not floor." });
-  else if (sat < 0.08) F.push({ tone:"warn", cat:cats.brand, conf:90, title:"Low brand punch", body:`Only ${satPct}% saturated — risks blending into neutral hall.`, anchor:[0,st.h*0.92,-st.d*0.35], fix:"Swap one white panel to brand Pantone, matte laminate." });
+  if (sat >= 0.14) F.push({ tone:"ok", cat:cats.brand, conf:84, title:"Strong brand punch", body:`${satPct}% saturated surfaces â€” will pop from 10m.`, anchor:[0,st.h*0.5,0], fix:"Keep saturated on header + totems, not floor." });
+  else if (sat < 0.08) F.push({ tone:"warn", cat:cats.brand, conf:90, title:"Low brand punch", body:`Only ${satPct}% saturated â€” risks blending into neutral hall.`, anchor:[0,st.h*0.92,-st.d*0.35], fix:"Swap one white panel to brand Pantone, matte laminate." });
   else F.push({ tone:"info", cat:cats.brand, conf:76, title:"Balanced palette", body:`${satPct}% saturated is restrained. Works if hall lighting is warm.`, anchor:[0,st.h*0.6,0], fix:"Test under 3000K expo lights; add accent if washes out." });
   // 4 counter ergonomics
-  if (st.counter) F.push({ tone:"ok", cat:cats.ergonomics, conf:91, title:"Counter at 1.0m — ergonomic", body:"Standing 50/50 height avoids lean. Good for 3-min pitches.", anchor:[st.w*0.25,1.0,st.d*0.3], fix:"Keep knee clearance 0.6m, add bag shelf." });
-  else F.push({ tone:"info", cat:cats.ergonomics, conf:68, title:"No clear counter detected", body:"No 1.0m surface found. Reception needs a defined transaction point.", anchor:[0,0.95,0], fix:"Add 0.9–1.1m counter ≥0.8m wide near entry." });
+  if (st.counter) F.push({ tone:"ok", cat:cats.ergonomics, conf:91, title:"Counter at 1.0m â€” ergonomic", body:"Standing 50/50 height avoids lean. Good for 3-min pitches.", anchor:[st.w*0.25,1.0,st.d*0.3], fix:"Keep knee clearance 0.6m, add bag shelf." });
+  else F.push({ tone:"info", cat:cats.ergonomics, conf:68, title:"No clear counter detected", body:"No 1.0m surface found. Reception needs a defined transaction point.", anchor:[0,0.95,0], fix:"Add 0.9â€“1.1m counter â‰¥0.8m wide near entry." });
   // 5 header hierarchy
-  if (st.header) F.push({ tone:"ok", cat:cats.hierarchy, conf:82, title:"Header hierarchy anchored", body:"Wide top element establishes signage line. Logo legible if ≥60mm cap-height at 3m.", anchor:[0,st.h*0.95,-st.d*0.4], fix:"Place logo left 1/3, tagline ≤12 chars, 300mm tall." });
-  else F.push({ tone:"info", cat:cats.hierarchy, conf:74, title:"Header not dominant", body:"No wide header — hierarchy may float. Eye needs an anchor.", anchor:[0,st.h*0.85,0], fix:"Add 2.8m ×0.35m fascia, dark on light or vice versa." });
+  if (st.header) F.push({ tone:"ok", cat:cats.hierarchy, conf:82, title:"Header hierarchy anchored", body:"Wide top element establishes signage line. Logo legible if â‰¥60mm cap-height at 3m.", anchor:[0,st.h*0.95,-st.d*0.4], fix:"Place logo left 1/3, tagline â‰¤12 chars, 300mm tall." });
+  else F.push({ tone:"info", cat:cats.hierarchy, conf:74, title:"Header not dominant", body:"No wide header â€” hierarchy may float. Eye needs an anchor.", anchor:[0,st.h*0.85,0], fix:"Add 2.8m Ã—0.35m fascia, dark on light or vice versa." });
   // 6 density / sparseness
-  if (st.nodes < 8) F.push({ tone:"info", cat:cats.density, conf:80, title:`Sparse — ${st.nodes} elements`, body:"Feels empty at 3m. Engagement needs 2–3 focal assets.", anchor:[0,st.h*0.5,0], fix:"Add totem + product table + greenery trio." });
-  else if (st.nodes > 18) F.push({ tone:"warn", cat:cats.density, conf:77, title:`Dense — ${st.nodes} elements`, body:"Risk clutter; sightlines may block. Check 1.2m circulation.", anchor:[0,st.h*0.5,0], fix:"Remove one low element, keep 1.2m clear corridor." });
-  else F.push({ tone:"ok", cat:cats.density, conf:73, title:`Balanced density — ${st.nodes} elements`, body:"Count is in sweet spot for a 3×3m stand.", anchor:[0,st.h*0.5,0], fix:"Maintain negative space 30%." });
+  if (st.nodes < 8) F.push({ tone:"info", cat:cats.density, conf:80, title:`Sparse â€” ${st.nodes} elements`, body:"Feels empty at 3m. Engagement needs 2â€“3 focal assets.", anchor:[0,st.h*0.5,0], fix:"Add totem + product table + greenery trio." });
+  else if (st.nodes > 18) F.push({ tone:"warn", cat:cats.density, conf:77, title:`Dense â€” ${st.nodes} elements`, body:"Risk clutter; sightlines may block. Check 1.2m circulation.", anchor:[0,st.h*0.5,0], fix:"Remove one low element, keep 1.2m clear corridor." });
+  else F.push({ tone:"ok", cat:cats.density, conf:73, title:`Balanced density â€” ${st.nodes} elements`, body:"Count is in sweet spot for a 3Ã—3m stand.", anchor:[0,st.h*0.5,0], fix:"Maintain negative space 30%." });
   // 7 dark base
   if (st.areas.dark / Math.max(1, st.areas.total) > 0.08) F.push({ tone:"ok", cat:cats.lighting, conf:79, title:"Dark base grounds palette", body:"Dark platform creates contrast; brand colors pop (gallery trick).", anchor:[0,0.15,st.d*0.25], fix:"Keep base dark, add 5mm shadow gap light strip." });
   // 8 white balance
   if (st.areas.white / Math.max(1, st.areas.total) > 0.45) F.push({ tone:"info", cat:cats.lighting, conf:72, title:"High white ratio", body:"Premium but can wash out under dim hall 150lux.", anchor:[0,st.h*0.5,-st.d*0.4], fix:"Switch one wall to warm white or add texture." });
   // 9 totem/table presence
-  if (!st.totem) F.push({ tone:"info", cat:cats.hierarchy, conf:69, title:"No vertical totem", body:"Vertical element helps 10m aisle visibility.", anchor:[st.w*0.4,st.h*0.6,0], fix:"Add 0.5×2.4m totem rear corner." });
+  if (!st.totem) F.push({ tone:"info", cat:cats.hierarchy, conf:69, title:"No vertical totem", body:"Vertical element helps 10m aisle visibility.", anchor:[st.w*0.4,st.h*0.6,0], fix:"Add 0.5Ã—2.4m totem rear corner." });
   // 10 legibility
-  F.push({ tone:"info", cat:cats.hierarchy, conf:85, title:"3m legibility check", body:"Stand back 3m — tagline must read in 2s. If not, pin it now.", anchor:[0,st.h*0.6,0], fix:"60mm cap-height minimum, high contrast." });
+  F.push({ tone:"info", cat:cats.hierarchy, conf:85, title:"3m legibility check", body:"Stand back 3m â€” tagline must read in 2s. If not, pin it now.", anchor:[0,st.h*0.6,0], fix:"60mm cap-height minimum, high contrast." });
   // confidence sort: warn first
   return F.sort((a,b)=> (b.tone==="warn")-(a.tone==="warn") || b.conf - a.conf).slice(0, 8);
 }
@@ -1688,7 +1688,7 @@ $("#btnAI").addEventListener("click", () => {
     const warnCount = findings.filter(f=>f.tone==="warn").length;
     const okCount = findings.filter(f=>f.tone==="ok").length;
     const summary = el("div","ai-summary");
-    summary.innerHTML = `<span class="ai-summary-badge warn">${warnCount} warn</span><span class="ai-summary-badge ok">${okCount} ok</span><span class="ai-summary-meta">${findings.length} checks · ${modelStats.nodes} elements</span>`;
+    summary.innerHTML = `<span class="ai-summary-badge warn">${warnCount} warn</span><span class="ai-summary-badge ok">${okCount} ok</span><span class="ai-summary-meta">${findings.length} checks Â· ${modelStats.nodes} elements</span>`;
     box.appendChild(summary);
     findings.forEach((f) => {
       const item = el("div", "ai-item");
