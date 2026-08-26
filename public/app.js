@@ -1611,40 +1611,40 @@ async function uploadGLB(file) {
 }
 
 function postUpload(buf, fileName) {
-  if (!firebaseReady || !firebaseStorage) return postUploadServer(buf, fileName);
-  return new Promise((resolve, reject) => {
-    const name = "models/" + currentProjectId + "/" + Date.now() + "-" + String(fileName || "model.glb").replace(/[^a-zA-Z0-9._-]/g, "").slice(-60);
-    const task = uploadBytesResumable(storageRef(firebaseStorage, name), buf, { contentType: "model/gltf-binary" });
-    const t = toast("Uploading 0%", "info");
-    const tEl = $("#toasts").lastElementChild;
-    task.on("state_changed",
-      (snap) => { if (tEl) tEl.textContent = "Uploading " + Math.round((snap.bytesTransferred / snap.totalBytes) * 100) + "%"; },
-      async (err) => {
-        t.remove();
-        console.warn("[fb] glb upload:", err.message);
-        try { resolve(await postUploadServer(buf, fileName)); } catch (e2) { reject(e2); }
-      },
-      async () => {
-        t.remove();
-        try {
-          const url = await getDownloadURL(task.snapshot.ref);
-          const entry = {
-            id: "m" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
-            name: fileName || "model.glb", url, ts: Date.now(),
-            addedBy: me.name, bytes: buf.byteLength || buf.length || 0,
-          };
-          await updateDoc(metaRef(currentProjectId), {
-            models: arrayUnion(entry),
-            activeModel: entry,
-          }).catch(async () => {
-            // meta doc may not exist yet
-            await setDoc(metaRef(currentProjectId), { models: [entry], activeModel: entry, approvals: {}, workflow: { stage: "draft", history: [] } }, { merge: true });
-          });
-          toast("Model uploaded ✓");
-          resolve(url);
-        } catch (e) { reject(e); }
-      }
-    );
+  // GitHub-backed server upload is primary: free, no CORS, no Blaze billing.
+  // Firebase Storage kept as fallback only.
+  return postUploadServer(buf, fileName).catch(async (e) => {
+    if (!firebaseReady || !firebaseStorage) throw e;
+    console.warn("[upload] server failed, trying Firebase:", e.message);
+    return new Promise((resolve, reject) => {
+      const name = "models/" + currentProjectId + "/" + Date.now() + "-" + String(fileName || "model.glb").replace(/[^a-zA-Z0-9._-]/g, "").slice(-60);
+      const task = uploadBytesResumable(storageRef(firebaseStorage, name), buf, { contentType: "model/gltf-binary" });
+      const t = toast("Uploading 0%", "info");
+      const tEl = $("#toasts").lastElementChild;
+      task.on("state_changed",
+        (snap) => { if (tEl) tEl.textContent = "Uploading " + Math.round((snap.bytesTransferred / snap.totalBytes) * 100) + "%"; },
+        (err) => { t.remove(); reject(err); },
+        async () => {
+          t.remove();
+          try {
+            const url = await getDownloadURL(task.snapshot.ref);
+            const entry = {
+              id: "m" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+              name: fileName || "model.glb", url, ts: Date.now(),
+              addedBy: me.name, bytes: buf.byteLength || buf.length || 0,
+            };
+            await updateDoc(metaRef(currentProjectId), {
+              models: arrayUnion(entry),
+              activeModel: entry,
+            }).catch(async () => {
+              await setDoc(metaRef(currentProjectId), { models: [entry], activeModel: entry, approvals: {}, workflow: { stage: "draft", history: [] } }, { merge: true });
+            });
+            toast("Model uploaded ✓");
+            resolve(url);
+          } catch (err2) { reject(err2); }
+        }
+      );
+    });
   });
 }
 async function postUploadServer(buf, fileName) {
