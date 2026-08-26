@@ -1,9 +1,10 @@
-/* Firebase configuration — replace with your project values after creating a Firebase project at console.firebase.google.com */
+/* Firebase configuration — Standio */
 export const firebaseConfig = {
-  apiKey: "YOUR_API_KEY",
-  authDomain: "YOUR_PROJECT.firebaseapp.com",
-  projectId: "YOUR_PROJECT_ID",
-  storageBucket: "YOUR_PROJECT.appspot.com",
-  messagingSenderId: "YOUR_SENDER_ID",
-  appId: "YOUR_APP_ID",
+  apiKey: "AIzaSyAtkdDWwULFwFeEFiSnQgkdjyRCh-r5EOc",
+  authDomain: "imposing-ace-460510-u0.firebaseapp.com",
+  projectId: "imposing-ace-460510-u0",
+  storageBucket: "imposing-ace-460510-u0.firebasestorage.app",
+  messagingSenderId: "769000490860",
+  appId: "1:769000490860:web:fc1a6629ff6e9b70125549",
+  measurementId: "G-960V9MXDTF",
 };
