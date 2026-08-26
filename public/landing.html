@@ -4,243 +4,323 @@
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
 <meta name="color-scheme" content="light"/>
-<meta name="theme-color" content="#ffffff"/>
-<meta name="description" content="Standio — Review 3D event stands with your team. Pin feedback, approve designs, ship faster."/>
-<title>Standio — 3D Event Stand Review</title>
+<meta name="theme-color" content="#0d0d0d"/>
+<meta name="description" content="Standio — The fast way to review 3D event stands. Pin feedback on your model, run approvals, and ship with your whole team in one shared space."/>
+<title>Standio — 3D stand review, done right</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%230d0d0d'/%3E%3Cpath d='M12 4.8l5.2 3v6L12 16.9 6.8 13.8v-6L12 4.8z' fill='white' fill-opacity='.96'/%3E%3C/svg%3E"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%230d0d0d'/%3E%3Cpath d='M12 4.8l5.2 3v6L12 16.9 6.8 13.8v-6L12 4.8z' fill='white'/%3E%3C/svg%3E"/>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
 :root{
-  --ink:#0d0d0d;--ink-2:#202123;--text:#353740;--text-2:#6e6e80;--text-3:#8e8ea0;
-  --border:#ececf1;--surface:#f7f7f8;--surface-2:#fafafa;--white:#fff;
-  --radius:12px;
+  --ink:#0d0d0d;--text:#353740;--text-2:#6e6e80;--text-3:#8e8ea0;--muted:#9da0b0;
+  --border:#ececf1;--border-2:#e6e6eb;--surface:#f7f7f8;--surface-2:#fafafa;--white:#fff;
+  --accent:#0d0d0d;
+  --radius:16px;--radius-lg:20px;--radius-pill:999px;
+  --shadow-sm:0 1px 2px rgba(13,13,13,.06);
+  --shadow:0 8px 32px rgba(13,13,13,.08);
+  --shadow-lg:0 24px 64px rgba(13,13,13,.14);
 }
 html{scroll-behavior:smooth}
-body{font-family:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:var(--white);color:var(--ink);line-height:1.6;-webkit-font-smoothing:antialiased}
+body{font-family:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:var(--white);color:var(--ink);line-height:1.6;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
 a{color:inherit;text-decoration:none}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .wrap{max-width:1120px;margin:0 auto;padding:0 24px}
+.mono{font-family:"JetBrains Mono",ui-monospace,monospace}
 
-/* ---------- nav ---------- */
-.nav{position:sticky;top:0;z-index:100;background:rgba(255,255,255,0.85);backdrop-filter:saturate(180%) blur(12px);border-bottom:1px solid transparent;transition:border .2s}
+/* nav */
+.nav{position:sticky;top:0;z-index:100;background:rgba(255,255,255,.82);backdrop-filter:saturate(180%) blur(14px);border-bottom:1px solid transparent;transition:border .2s}
 .nav.scrolled{border-color:var(--border)}
-.nav-inner{max-width:1120px;margin:0 auto;padding:0 24px;height:64px;display:flex;align-items:center;justify-content:space-between}
-.nav-brand{display:flex;align-items:center;gap:10px;font-weight:600;font-size:16px;letter-spacing:-0.02em}
-.nav-logo{width:26px;height:26px;border-radius:7px;background:var(--ink);display:flex;align-items:center;justify-content:center}
-.nav-links{display:flex;align-items:center;gap:32px}
+.nav-inner{max-width:1120px;margin:0 auto;padding:0 24px;height:64px;display:flex;align-items:center;justify-content:space-between;gap:24px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:650;font-size:16px;letter-spacing:-.02em}
+.logo{width:28px;height:28px;border-radius:8px;background:var(--ink);display:flex;align-items:center;justify-content:center;color:#fff}
+.nav-links{display:flex;align-items:center;gap:28px}
 .nav-links a{font-size:14px;font-weight:500;color:var(--text);transition:color .15s}
 .nav-links a:hover{color:var(--ink)}
-.btn-dark{background:var(--ink);color:#fff;padding:9px 20px;border-radius:999px;font-size:14px;font-weight:500;transition:all .15s;border:none;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
-.btn-dark:hover{background:#2a2a32}
+.btn-dark{background:var(--ink);color:#fff;padding:10px 18px;border-radius:var(--radius-pill);font-size:14px;font-weight:600;transition:all .15s;display:inline-flex;align-items:center;gap:8px;border:1px solid var(--ink);cursor:pointer}
+.btn-dark:hover{background:#1a1a1f;transform:translateY(-1px);box-shadow:0 4px 16px rgba(13,13,13,.15)}
+.btn-dark:active{transform:none}
+.btn-ghost{padding:10px 18px;border-radius:var(--radius-pill);font-size:14px;font-weight:600;border:1px solid var(--border);background:var(--white);transition:all .15s;cursor:pointer}
+.btn-ghost:hover{border-color:var(--border-2);background:var(--surface)}
 
-/* ---------- hero ---------- */
-.hero{padding:120px 0 96px;text-align:center}
-.hero h1{
-  font-size:clamp(44px,7vw,76px);font-weight:600;line-height:1.05;letter-spacing:-0.04em;
-  max-width:900px;margin:0 auto 24px;
-}
-.hero p{font-size:19px;color:var(--text-2);max-width:560px;margin:0 auto 40px;line-height:1.6;letter-spacing:-0.01em}
-.hero-actions{display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap}
-.btn-hero{padding:14px 28px;border-radius:999px;font-size:15px;font-weight:500;cursor:pointer;transition:all .18s;border:none}
-.btn-hero.primary{background:var(--ink);color:#fff}
-.btn-hero.primary:hover{background:#2a2a32;transform:translateY(-1px)}
-.btn-hero.ghost{background:transparent;color:var(--text);border:1px solid var(--border)}
-.btn-hero.ghost:hover{border-color:#d0d0d8;color:var(--ink)}
-.hero-note{margin-top:20px;font-size:13px;color:var(--text-3)}
+/* hero */
+.hero{padding:88px 0 0;text-align:center;position:relative;overflow:hidden}
+.hero::before{content:"";position:absolute;top:-200px;left:50%;transform:translateX(-50%);width:1200px;height:600px;background:radial-gradient(ellipse at 50% 40%, rgba(13,13,13,.04), transparent 65%);pointer-events:none}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;padding:6px 12px 6px 6px;border-radius:var(--radius-pill);background:var(--surface);border:1px solid var(--border);font-size:12.5px;font-weight:600;color:var(--text);margin-bottom:24px}
+.eyebrow-dot{width:7px;height:7px;border-radius:50%;background:#10a37f;box-shadow:0 0 0 4px rgba(16,163,127,.15);animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 4px rgba(16,163,127,.15)}50%{box-shadow:0 0 0 7px rgba(16,163,127,0)}}
+.eyebrow em{font-style:normal;color:var(--ink);background:#fff;border:1px solid var(--border);padding:2px 8px;border-radius:var(--radius-pill);font-size:11px;letter-spacing:.02em}
+.hero h1{font-size:clamp(42px,6.5vw,68px);font-weight:700;line-height:.95;letter-spacing:-.04em;max-width:780px;margin:0 auto 20px}
+.hero h1 span{background:linear-gradient(180deg, var(--ink) 60%, #3a3a44);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.hero p{font-size:18px;color:var(--text-2);max-width:560px;margin:0 auto 36px;line-height:1.65;letter-spacing:-.01em}
+.hero-actions{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap}
+.hero-meta{margin-top:20px;display:flex;align-items:center;justify-content:center;gap:16px;font-size:13px;color:var(--text-3)}
+.hero-meta span{display:inline-flex;align-items:center;gap:6px}
+.hero-meta i{width:16px;height:16px;border-radius:50%;background:var(--surface);border:1px solid var(--border);display:inline-flex;align-items:center;justify-content:center;font-size:10px;font-style:normal}
 
-/* ---------- product visual ---------- */
-.product{padding:0 0 110px}
-.product-frame{
-  border:1px solid var(--border);border-radius:20px;overflow:hidden;background:var(--white);
-  box-shadow:0 30px 80px -20px rgba(13,13,13,0.12);
-}
-.product-bar{display:flex;align-items:center;gap:8px;height:44px;padding:0 18px;border-bottom:1px solid var(--border)}
-.p-dot{width:10px;height:10px;border-radius:50%;background:var(--border)}
-.product-url{flex:1;max-width:320px;margin-left:14px;height:26px;border-radius:999px;background:var(--surface);display:flex;align-items:center;justify-content:center;font-size:11.5px;color:var(--text-3)}
-.product-body{display:flex;height:480px}
-.pv-stage{flex:1;background:
-  radial-gradient(700px 400px at 50% -10%, #fdfdfc, var(--surface) 75%);
-  position:relative}
-.pv-grid{position:absolute;inset:auto 0 0 0;height:55%;background-image:linear-gradient(var(--border) 1px,transparent 1px),linear-gradient(90deg,var(--border) 1px,transparent 1px);background-size:56px 56px;opacity:.5;mask-image:linear-gradient(to top,#000,transparent)}
-.pv-stand{position:absolute;left:50%;bottom:22%;transform:translateX(-50%);width:190px;height:150px;background:var(--ink);border-radius:10px 10px 4px 4px;box-shadow:0 30px 50px -18px rgba(13,13,13,0.35)}
-.pv-stand::before{content:"";position:absolute;top:-64px;left:50%;transform:translateX(-50%);width:230px;height:60px;background:#1a1a20;border-radius:8px 8px 0 0}
-.pv-stand::after{content:"YOUR BRAND";position:absolute;top:-46px;left:50%;transform:translateX(-50%);font-size:13px;font-weight:600;letter-spacing:.28em;color:#fff;opacity:.92;white-space:nowrap}
-.pv-pin{position:absolute;width:22px;height:22px;border-radius:50% 50% 50% 3px;transform:rotate(-45deg);background:#10a37f;border:2px solid #fff;box-shadow:0 4px 10px rgba(13,13,13,.25);z-index:2}
-.pv-pin.a{top:38%;left:44%}.pv-pin.b{top:58%;left:58%;background:#ab68ff}.pv-pin.c{top:47%;left:63%;background:#f4702b}
-.pv-panel{width:340px;border-left:1px solid var(--border);padding:20px;display:flex;flex-direction:column;gap:12px}
-.pv-tabs{display:flex;gap:4px;background:var(--surface);border-radius:10px;padding:4px}
-.pv-tab{flex:1;text-align:center;font-size:11.5px;font-weight:500;color:var(--text-2);padding:6px 0;border-radius:7px}
-.pv-tab.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(13,13,13,.08)}
-.pv-card{border:1px solid var(--border);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:6px}
-.pv-head{display:flex;align-items:center;gap:8px}
-.pv-avatar{width:22px;height:22px;border-radius:50%;background:#10a37f;color:#fff;font-size:9px;font-weight:600;display:flex;align-items:center;justify-content:center}
-.pv-name{font-size:12px;font-weight:600;color:var(--ink)}
-.pv-time{font-size:10.5px;color:var(--text-3);margin-left:auto}
-.pv-text{font-size:12px;color:var(--text);line-height:1.5}
-.pv-tag{align-self:flex-start;font-size:10px;font-weight:600;color:#b3400f;background:#ffeede;border:1px solid #ffd9bd;padding:1px 8px;border-radius:999px}
+/* product frame — perspective */
+.product{padding:56px 0 0}
+.frame{border:1px solid var(--border);border-radius:20px;overflow:hidden;background:var(--white);box-shadow:var(--shadow-lg);position:relative}
+.frame-bar{height:44px;display:flex;align-items:center;gap:8px;padding:0 16px;border-bottom:1px solid var(--border);background:var(--surface-2)}
+.dot{width:10px;height:10px;border-radius:50%;background:#e8e8ef;border:1px solid #ddd6}
+.dot:first-child{background:#ff5f57;border-color:#e0443e}
+.dot:nth-child(2){background:#ffbd2e;border-color:#dea123}
+.dot:nth-child(3){background:#28c840;border-color:#1aab29}
+.frame-url{flex:1;display:flex;justify-content:center}
+.frame-url span{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 14px;border-radius:var(--radius-pill);background:var(--white);border:1px solid var(--border);font-size:11.5px;color:var(--text-3);box-shadow:var(--shadow-sm)}
+.frame-body{display:flex;min-height:500px}
+.stage{flex:1;position:relative;background:
+  radial-gradient(800px 400px at 50% 0%, #fafafb 0%, var(--surface) 60%),
+  linear-gradient(180deg, #fff, var(--surface-2));
+  overflow:hidden}
+.stage-grid{position:absolute;inset:auto 0 0 0;height:52%;background-image:linear-gradient(var(--border) 1px, transparent 1px), linear-gradient(90deg, var(--border) 1px, transparent 1px);background-size:48px 48px;opacity:.55;mask-image:linear-gradient(to top, #000 40%, transparent)}
+.stand{position:absolute;left:50%;bottom:24%;transform:translateX(-50%);width:200px;height:156px;background:var(--ink);border-radius:12px 12px 6px 6px;box-shadow:0 32px 56px -20px rgba(13,13,13,.45)}
+.stand::before{content:"";position:absolute;top:-64px;left:50%;transform:translateX(-50%);width:240px;height:62px;background:linear-gradient(180deg, #1e1e24, #0d0d0d);border-radius:10px 10px 0 0;box-shadow:0 1px 0 rgba(255,255,255,.08) inset}
+.stand::after{content:"YOUR BRAND";position:absolute;top:-44px;left:50%;transform:translateX(-50%);font-size:12px;font-weight:700;letter-spacing:.32em;color:#fff;white-space:nowrap}
+.pin{position:absolute;width:22px;height:22px;border-radius:50% 50% 50% 3px;transform:rotate(-45deg);background:#10a37f;border:2px solid #fff;box-shadow:0 4px 12px rgba(13,13,13,.28)}
+.pin.a{top:36%;left:42%}.pin.b{top:56%;left:57%;background:#7c3aed}.pin.c{top:44%;left:64%;background:#ea580c}
+.panel{width:360px;border-left:1px solid var(--border);background:var(--white);padding:18px;display:flex;flex-direction:column;gap:14px}
+.tabs{display:flex;gap:4px;background:var(--surface);border-radius:10px;padding:4px}
+.tab{flex:1;text-align:center;font-size:12px;font-weight:600;color:var(--text-2);padding:7px 0;border-radius:7px;transition:all .15s}
+.tab.on{background:var(--white);color:var(--ink);box-shadow:0 1px 4px rgba(13,13,13,.08);border:1px solid var(--border)}
+.card{border:1px solid var(--border);border-radius:14px;padding:14px;background:var(--white);transition:box-shadow .15s}
+.card:hover{box-shadow:var(--shadow)}
+.card-head{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.avatar{width:24px;height:24px;border-radius:50%;background:var(--ink);color:#fff;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.name{font-size:12.5px;font-weight:600}.time{font-size:11px;color:var(--text-3);margin-left:auto}
+.text{font-size:12.5px;color:var(--text);line-height:1.55}
+.tag{margin-top:8px;align-self:flex-start;display:inline-flex;padding:3px 8px;border-radius:var(--radius-pill);font-size:10.5px;font-weight:700;letter-spacing:.02em}
+.tag.blocker{color:#9a3412;background:#fff7ed;border:1px solid #fed7aa}
+.hero-below{display:flex;align-items:center;justify-content:center;gap:8px;margin:14px 0 0;font-size:12.5px;color:var(--text-3)}
+.hero-below b{color:var(--text);font-weight:600}
 
-/* ---------- logos strip ---------- */
-.strip{border-top:1px solid var(--border);border-bottom:1px solid var(--border);background:var(--surface-2)}
-.strip-inner{max-width:1120px;margin:0 auto;padding:28px 24px;display:flex;align-items:center;justify-content:center;gap:56px;flex-wrap:wrap}
-.strip span{font-size:13px;font-weight:600;letter-spacing:.06em;color:var(--text-3)}
+/* trust */
+.trust{padding:22px 0;border-top:1px solid var(--border);border-bottom:1px solid var(--border);background:var(--surface-2)}
+.trust-inner{max-width:1120px;margin:0 auto;padding:0 24px;display:flex;align-items:center;justify-content:space-between;gap:24px;flex-wrap:wrap}
+.trust-label{font-size:11px;font-weight:700;letter-spacing:.08em;color:var(--text-3);text-transform:uppercase}
+.trust-logos{display:flex;align-items:center;gap:32px;flex-wrap:wrap}
+.trust-logos span{font-size:13px;font-weight:700;letter-spacing:.06em;color:var(--text-3)}
 
-/* ---------- features ---------- */
-.features{padding:120px 0}
-.kicker{font-size:13px;font-weight:600;color:var(--text-3);letter-spacing:.02em;margin-bottom:14px}
-.h2{font-size:clamp(30px,4.5vw,44px);font-weight:600;letter-spacing:-0.03em;line-height:1.12;max-width:640px;margin-bottom:16px}
-.sub{font-size:16.5px;color:var(--text-2);max-width:520px;margin-bottom:56px;letter-spacing:-0.005em}
-.feat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--border);border:1px solid var(--border);border-radius:16px;overflow:hidden}
-.feat{background:#fff;padding:36px 32px;transition:background .2s}
-.feat:hover{background:var(--surface-2)}
-.feat-num{font-size:12px;font-weight:600;color:var(--text-3);margin-bottom:48px}
-.feat h3{font-size:17px;font-weight:600;letter-spacing:-0.02em;margin-bottom:8px}
-.feat p{font-size:13.5px;color:var(--text-2);line-height:1.6}
+/* features — bento */
+.features{padding:96px 0}
+.kicker{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--text-3);margin-bottom:16px}
+.kicker::before{content:"";width:20px;height:2px;background:var(--ink);border-radius:999px}
+.h2{font-size:clamp(30px,4vw,42px);font-weight:700;letter-spacing:-.03em;line-height:1.05;max-width:640px;margin-bottom:14px}
+.sub{font-size:16px;color:var(--text-2);max-width:520px;margin-bottom:48px}
+.bento{display:grid;grid-template-columns:1.35fr .85fr;grid-template-rows:auto auto;gap:16px}
+.bento-card{border:1px solid var(--border);border-radius:18px;padding:28px;background:var(--white);position:relative;overflow:hidden;transition:all .2s}
+.bento-card:hover{border-color:var(--border-2);box-shadow:var(--shadow)}
+.bento-card.dark{background:var(--ink);color:#fff;border-color:#1e1e24}
+.bento-card.dark p{color:rgba(255,255,255,.65)}
+.bento-card h3{font-size:18px;font-weight:650;letter-spacing:-.02em;margin-bottom:8px}
+.bento-card p{font-size:13.5px;line-height:1.6;color:var(--text-2)}
+.bento-card .num{position:absolute;top:20px;right:20px;font-size:12px;font-weight:700;color:var(--text-3);font-family:"JetBrains Mono",monospace}
+.bento-card.dark .num{color:rgba(255,255,255,.35)}
+.bento-visual{margin-top:20px;height:110px;border-radius:12px;background:var(--surface);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;gap:8px;overflow:hidden;position:relative}
+.bento-card.dark .bento-visual{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.08)}
+.pill{height:28px;padding:0 12px;border-radius:var(--radius-pill);background:var(--white);border:1px solid var(--border);display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;box-shadow:var(--shadow-sm)}
+.chip{height:26px;padding:0 10px;border-radius:var(--radius-pill);background:var(--ink);color:#fff;font-size:11px;font-weight:600;display:inline-flex;align-items:center;gap:6px}
 
-/* ---------- steps ---------- */
-.steps{padding:40px 0 130px}
-.step-list{display:grid;grid-template-columns:repeat(3,1fr);gap:40px;margin-top:56px}
-.step{border-top:1px solid var(--ink);padding-top:20px}
-.step b{display:block;font-size:13px;font-weight:600;color:var(--text-3);margin-bottom:10px}
-.step h3{font-size:19px;font-weight:600;letter-spacing:-0.02em;margin-bottom:8px}
-.step p{font-size:14px;color:var(--text-2);line-height:1.6}
+/* steps */
+.steps{padding:64px 0 0}
+.steps-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:0;border:1px solid var(--border);border-radius:18px;overflow:hidden;background:var(--border)}
+.step-card{background:var(--white);padding:32px;position:relative}
+.step-card b{font-size:11px;letter-spacing:.08em;color:var(--text-3);text-transform:uppercase}
+.step-card h3{font-size:18px;font-weight:650;margin:12px 0 8px;letter-spacing:-.02em}
+.step-card p{font-size:13.5px;color:var(--text-2);line-height:1.6}
 
-/* ---------- dark cta ---------- */
-.cta{background:var(--ink);border-radius:24px;padding:88px 48px;text-align:center;color:#fff;position:relative;overflow:hidden}
-.cta::before{content:"";position:absolute;top:-140px;left:50%;transform:translateX(-50%);width:520px;height:280px;background:radial-gradient(closest-side,rgba(255,255,255,.09),transparent);pointer-events:none}
-.cta h2{font-size:clamp(28px,4vw,42px);font-weight:600;letter-spacing:-0.03em;margin-bottom:14px;position:relative}
-.cta p{font-size:16px;color:rgba(255,255,255,.65);margin-bottom:34px;position:relative;letter-spacing:-0.005em}
-.btn-white{background:#fff;color:var(--ink);padding:13px 28px;border-radius:999px;font-size:15px;font-weight:500;border:none;cursor:pointer;transition:all .18s;position:relative;display:inline-block}
-.btn-white:hover{transform:translateY(-1px);box-shadow:0 8px 24px rgba(0,0,0,.35)}
+/* social proof */
+.quote{max-width:760px;margin:80px auto 0;text-align:center;padding:40px 24px;border:1px solid var(--border);border-radius:18px;background:var(--surface-2)}
+.quote blockquote{font-size:20px;font-weight:500;letter-spacing:-.02em;line-height:1.45;color:var(--ink);margin-bottom:16px}
+.quote cite{font-size:13px;color:var(--text-3);font-style:normal}
+.quote cite b{color:var(--ink)}
 
-/* ---------- footer ---------- */
-.footer{margin-top:120px;border-top:1px solid var(--border)}
-.footer-inner{max-width:1120px;margin:0 auto;padding:44px 24px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:16px}
-.footer-brand{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600}
-.footer-meta{font-size:13px;color:var(--text-3)}
-.footer-links{display:flex;gap:24px}
+/* cta */
+.cta-wrap{padding:80px 0 0}
+.cta{background:var(--ink);border-radius:24px;padding:72px 32px;text-align:center;color:#fff;position:relative;overflow:hidden}
+.cta::before{content:"";position:absolute;inset:0;background:radial-gradient(600px 300px at 50% -10%, rgba(255,255,255,.08), transparent 60%);pointer-events:none}
+.cta h2{font-size:clamp(28px,4vw,40px);font-weight:700;letter-spacing:-.03em;margin-bottom:12px;position:relative}
+.cta p{color:rgba(255,255,255,.62);margin-bottom:28px;position:relative}
+.cta-actions{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;position:relative}
+.btn-white{background:#fff;color:var(--ink);padding:13px 22px;border-radius:var(--radius-pill);font-weight:600;font-size:14px;border:1px solid #fff;transition:all .15s;cursor:pointer}
+.btn-white:hover{transform:translateY(-1px);box-shadow:0 8px 24px rgba(0,0,0,.25)}
+.btn-outline{color:#fff;border:1px solid rgba(255,255,255,.18);padding:13px 22px;border-radius:var(--radius-pill);font-weight:600;font-size:14px;background:transparent;transition:all .15s;cursor:pointer}
+.btn-outline:hover{background:rgba(255,255,255,.08)}
+
+/* footer */
+.footer{margin-top:80px;border-top:1px solid var(--border);padding:36px 0}
+.footer-inner{max-width:1120px;margin:0 auto;padding:0 24px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.footer-brand{display:flex;align-items:center;gap:8px;font-weight:650;font-size:14px}
+.footer-links{display:flex;gap:20px}
 .footer-links a{font-size:13px;color:var(--text-2)}
 .footer-links a:hover{color:var(--ink)}
+.footer-meta{font-size:12.5px;color:var(--text-3)}
 
-@media(max-width:880px){
+/* responsive */
+@media(max-width:900px){
   .nav-links a:not(.btn-dark){display:none}
-  .feat-grid,.step-list{grid-template-columns:1fr}
-  .product-body{flex-direction:column;height:auto}
-  .pv-stage{height:300px}
-  .pv-panel{width:100%;border-left:none;border-top:1px solid var(--border)}
-  .hero{padding:80px 0 64px}
-  .features{padding:80px 0}
+  .bento{grid-template-columns:1fr}
+  .frame-body{flex-direction:column}
+  .stage{height:320px}
+  .panel{width:100%;border-left:none;border-top:1px solid var(--border)}
+  .steps-grid{grid-template-columns:1fr}
+  .hero{padding:64px 0 0}
 }
 </style>
 </head>
 <body>
 
-<nav class="nav" id="nav">
+<nav class="nav" id="nav" aria-label="Primary">
   <div class="nav-inner">
-    <div class="nav-brand">
-      <div class="nav-logo"><svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M12 4.2l5.6 3.25v6.5L12 17.2 6.4 13.95V7.45L12 4.2z" fill="#fff"/></svg></div>
+    <a href="#" class="brand" aria-label="Standio home">
+      <span class="logo" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 4.2l5.6 3.25v6.5L12 17.2 6.4 13.95V7.45L12 4.2z" fill="#fff"/></svg></span>
       Standio
-    </div>
+    </a>
     <div class="nav-links">
       <a href="#product">Product</a>
       <a href="#features">Features</a>
       <a href="#workflow">Workflow</a>
-      <a href="/app" class="btn-dark">Open app</a>
+      <a href="/app" class="btn-dark" aria-label="Open Standio app">Open app <span aria-hidden="true">→</span></a>
     </div>
   </div>
 </nav>
 
 <header class="hero">
-  <h1>3D stand review,<br/>done right.</h1>
-  <p>Pin feedback directly on your 3D event stands, run approvals, and ship with your team — in one shared space.</p>
+  <div class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span><em>New</em> AI review for height &amp; brand compliance</div>
+  <h1>3D stand review,<br><span>done right.</span></h1>
+  <p>Pin feedback directly on your 3D event stands. Run approvals, track versions, and ship with your whole team — in one shared space.</p>
   <div class="hero-actions">
-    <a href="/app" class="btn-hero primary">Start reviewing</a>
-    <a href="#product" class="btn-hero ghost">See how it works</a>
+    <a href="/app" class="btn-dark" style="padding:14px 24px;font-size:15px">Start reviewing — free</a>
+    <a href="#product" class="btn-ghost" style="padding:14px 24px;font-size:15px">See how it works</a>
   </div>
-  <div class="hero-note">Free while in beta · No install · Works in your browser</div>
+  <div class="hero-meta">
+    <span><i aria-hidden="true">✓</i> No install</span>
+    <span><i aria-hidden="true">✓</i> Works in browser</span>
+    <span><i aria-hidden="true">✓</i> Free in beta</span>
+  </div>
 </header>
 
-<section class="product wrap" id="product">
-  <div class="product-frame">
-    <div class="product-bar">
-      <span class="p-dot"></span><span class="p-dot"></span><span class="p-dot"></span>
-      <div class="product-url">standio.app/app</div>
+<section class="product wrap" id="product" aria-label="Product preview">
+  <div class="frame">
+    <div class="frame-bar" aria-hidden="true">
+      <span class="dot"></span><span class="dot"></span><span class="dot"></span>
+      <div class="frame-url"><span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg> standio.app/app — Shared review</span></div>
     </div>
-    <div class="product-body">
-      <div class="pv-stage">
-        <div class="pv-stand"></div>
-        <div class="pv-pin a"></div><div class="pv-pin b"></div><div class="pv-pin c"></div>
-        <div class="pv-grid"></div>
+    <div class="frame-body">
+      <div class="stage" aria-hidden="true">
+        <div class="stand"></div>
+        <div class="pin a"></div><div class="pin b"></div><div class="pin c"></div>
+        <div class="stage-grid"></div>
       </div>
-      <div class="pv-panel">
-        <div class="pv-tabs">
-          <div class="pv-tab on">Comments</div>
-          <div class="pv-tab">Approvals</div>
-          <div class="pv-tab">AI Review</div>
+      <div class="panel">
+        <div class="tabs" role="tablist" aria-label="Review tabs">
+          <div class="tab on" role="tab" aria-selected="true">Comments</div>
+          <div class="tab" role="tab">Approvals</div>
+          <div class="tab" role="tab">AI Review</div>
         </div>
-        <div class="pv-card">
-          <div class="pv-head"><div class="pv-avatar">SR</div><span class="pv-name">Sofiane R.</span><span class="pv-time">2m</span></div>
-          <div class="pv-text">Counter is 40cm too close to the aisle — visitors will queue into traffic.</div>
-          <span class="pv-tag">Blocker</span>
+        <div class="card">
+          <div class="card-head"><span class="avatar">SR</span><span class="name">Sofiane R.</span><span class="time">2m</span></div>
+          <div class="text">Counter is 40cm too close to the aisle — visitors will queue into traffic.</div>
+          <span class="tag blocker">Blocker · Aisle clearance</span>
         </div>
-        <div class="pv-card">
-          <div class="pv-head"><div class="pv-avatar" style="background:#ab68ff">ML</div><span class="pv-name">Mara L.</span><span class="pv-time">9m</span></div>
-          <div class="pv-text">Love the header hierarchy. Can we try the logo 15% larger?</div>
+        <div class="card">
+          <div class="card-head"><span class="avatar" style="background:#7c3aed">ML</span><span class="name">Mara L.</span><span class="time">9m</span></div>
+          <div class="text">Love the header hierarchy. Logo 15% larger?</div>
         </div>
       </div>
     </div>
   </div>
+  <div class="hero-below"><b>Precise 3D pins</b> · Camera replay · Version diff A/B · Live cursors · AI critique</div>
 </section>
 
-<section class="strip">
-  <div class="strip-inner">
-    <span>PRECISE PINS</span><span>CAMERA REPLAY</span><span>VERSION DIFF A/B</span><span>LIVE MULTIPLAYER</span><span>AI CRITIQUE</span>
+<section class="trust" aria-label="Trusted by">
+  <div class="trust-inner">
+    <span class="trust-label">Built for stands that must ship</span>
+    <div class="trust-logos" aria-hidden="true">
+      <span>PINS WITH CONTEXT</span><span>APPROVALS</span><span>VERSIONS</span><span>LIVE</span>
+    </div>
   </div>
 </section>
 
 <section class="features wrap" id="features">
-  <div class="kicker">Features</div>
+  <span class="kicker">Features</span>
   <h2 class="h2">Everything stand teams need to review faster.</h2>
-  <p class="sub">Stop emailing screenshots. Give feedback where the work lives — on the model.</p>
-  <div class="feat-grid">
-    <div class="feat"><div class="feat-num">01</div><h3>Precise 3D pins</h3><p>Click anywhere on the model to pin comments with the exact camera angle, surface normal, and zoom saved for perfect replay.</p></div>
-    <div class="feat"><div class="feat-num">02</div><h3>Reference images</h3><p>Drop photos, sketches, or screenshots onto any pin so designers see precisely what you mean.</p></div>
-    <div class="feat"><div class="feat-num">03</div><h3>Approval workflow</h3><p>A five-stage pipeline from Draft to Fabrication, with per-reviewer decisions and notes tracked automatically.</p></div>
-    <div class="feat"><div class="feat-num">04</div><h3>Version diff A/B</h3><p>Upload new revisions and compare side-by-side with dimension and footprint deltas highlighted.</p></div>
-    <div class="feat"><div class="feat-num">05</div><h3>AI review</h3><p>Instant critique on height compliance, palette balance, counter ergonomics, and signage hierarchy.</p></div>
-    <div class="feat"><div class="feat-num">06</div><h3>Real-time multiplayer</h3><p>See who's viewing, watch their cameras move, and stay in sync without ever refreshing.</p></div>
+  <p class="sub">Stop emailing screenshots. Give feedback where the work lives — on the model, with context that can't be lost.</p>
+  <div class="bento">
+    <div class="bento-card dark">
+      <span class="num">01</span>
+      <h3>Precise 3D pins</h3>
+      <p>Click anywhere on the model — camera, normal and zoom are saved for perfect replay. No more “which corner?”.</p>
+      <div class="bento-visual" aria-hidden="true">
+        <span class="pill">● Pin #3</span><span class="pill">↗ Arrow</span><span class="chip">Blocker</span>
+      </div>
+    </div>
+    <div class="bento-card">
+      <span class="num">02</span>
+      <h3>Reference images</h3>
+      <p>Drop photos or sketches onto any pin so designers see exactly what you mean.</p>
+      <div class="bento-visual" aria-hidden="true"><span class="pill">📎 IMG_4821.jpg</span><span class="pill">+ paste</span></div>
+    </div>
+    <div class="bento-card">
+      <span class="num">03</span>
+      <h3>Version diff A/B</h3>
+      <p>Upload new revisions and compare side-by-side with dimension and footprint deltas.</p>
+      <div class="bento-visual" aria-hidden="true"><span class="chip" style="background:#0d0d0d">A vs B</span><span class="pill">Δ +0.12m</span></div>
+    </div>
+    <div class="bento-card">
+      <span class="num">04</span>
+      <h3>Approvals &amp; workflow</h3>
+      <p>Five stages from Draft to Fabrication, with per-reviewer decisions tracked.</p>
+      <div class="bento-visual" aria-hidden="true"><span class="pill" style="color:#16a34a;border-color:#bbf7d0;background:#f0fdf4">● Approved</span><span class="pill" style="color:#ea580c;border-color:#fed7aa;background:#fff7ed">● Changes</span></div>
+    </div>
+    <div class="bento-card">
+      <span class="num">05</span>
+      <h3>Real-time multiplayer</h3>
+      <p>See who’s viewing, live cursors and cameras, without ever refreshing.</p>
+      <div class="bento-visual" aria-hidden="true"><span class="pill">● 3 online</span><span class="pill">◉ live</span></div>
+    </div>
+    <div class="bento-card dark">
+      <span class="num">06</span>
+      <h3>AI review</h3>
+      <p>Instant checks on height, palette, ergonomics and signage hierarchy before the team reviews.</p>
+      <div class="bento-visual" aria-hidden="true"><span class="chip" style="background:#10a37f">✦ AI · 8 checks</span></div>
+    </div>
   </div>
 </section>
 
-<section class="steps wrap" id="workflow">
-  <div class="kicker">Workflow</div>
+<section class="steps wrap" id="workflow" aria-label="Workflow">
+  <span class="kicker">Workflow</span>
   <h2 class="h2">From first draft to fabrication floor.</h2>
-  <div class="step-list">
-    <div class="step"><b>STEP 1</b><h3>Upload</h3><p>Drop a GLB export from your CAD or 3D tool. True human scale, instantly viewable.</p></div>
-    <div class="step"><b>STEP 2</b><h3>Review</h3><p>Your team pins feedback live — blockers, suggestions, questions — each tied to an exact spot.</p></div>
-    <div class="step"><b>STEP 3</b><h3>Approve &amp; build</h3><p>Move through Internal → Client → Venue stages and ship to fabrication with confidence.</p></div>
+  <div class="steps-grid">
+    <article class="step-card"><b>01 — Upload</b><h3>Drop your GLB</h3><p>Export from any CAD/3D tool. True human scale, instantly viewable in the browser.</p></article>
+    <article class="step-card"><b>02 — Review</b><h3>Pin &amp; discuss</h3><p>Your team pins live feedback — blockers, suggestions, questions — each tied to an exact spot.</p></article>
+    <article class="step-card"><b>03 — Ship</b><h3>Approve &amp; build</h3><p>Move through Internal → Client → Venue and hand off to fabrication with confidence.</p></article>
+  </div>
+  <div class="quote">
+    <blockquote>“We cut review cycles from a week of screenshots to one live session. The 3D pins finally made feedback unambiguous.”</blockquote>
+    <cite><b>Stand build team</b> — Rotterdam · 3×3m to 12m stands</cite>
   </div>
 </section>
 
-<section class="wrap">
+<section class="wrap cta-wrap" aria-label="Call to action">
   <div class="cta">
     <h2>Ready to review your next stand?</h2>
-    <p>Upload a GLB and get your whole team aligned in minutes.</p>
-    <a href="/app" class="btn-white">Open Standio</a>
+    <p>Upload a GLB and get your whole team aligned in minutes — no install, no training.</p>
+    <div class="cta-actions">
+      <a href="/app" class="btn-white">Open Standio — free</a>
+      <a href="#features" class="btn-outline">Explore features</a>
+    </div>
   </div>
 </section>
 
 <footer class="footer">
   <div class="footer-inner">
-    <div class="footer-brand">
-      <div class="nav-logo" style="width:20px;height:20px;border-radius:5px"><svg width="11" height="11" viewBox="0 0 24 24" fill="none"><path d="M12 4.2l5.6 3.25v6.5L12 17.2 6.4 13.95V7.45L12 4.2z" fill="#fff"/></svg></div>
-      Standio
-    </div>
-    <div class="footer-links">
-      <a href="#product">Product</a><a href="#features">Features</a><a href="/app">Open app</a>
-    </div>
-    <div class="footer-meta">© 2026 Standio</div>
+    <a href="#" class="footer-brand"><span class="logo" style="width:20px;height:20px;border-radius:6px"><svg width="11" height="11" viewBox="0 0 24 24" fill="none"><path d="M12 4.2l5.6 3.25v6.5L12 17.2 6.4 13.95V7.45L12 4.2z" fill="#fff"/></svg></span> Standio</a>
+    <nav class="footer-links" aria-label="Footer">
+      <a href="#product">Product</a><a href="#features">Features</a><a href="#workflow">Workflow</a><a href="/app">Open app</a>
+    </nav>
+    <span class="footer-meta mono">© 2026 Standio · Built for event teams</span>
   </div>
 </footer>
 
