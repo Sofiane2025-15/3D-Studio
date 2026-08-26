@@ -10,11 +10,25 @@ const ROOT = __dirname;
 const PUBLIC = path.join(ROOT, "public");
 const MODELS = path.join(PUBLIC, "models");
 const UPLOADS = path.join(PUBLIC, "uploads");
-const DATA = path.join(ROOT, "data");
+const os = require("os");
+let DATA = path.join(ROOT, "data");
+try {
+  if (!fs.existsSync(DATA)) fs.mkdirSync(DATA, { recursive: true });
+} catch (_) {
+  DATA = path.join(os.tmpdir(), "standio-data");
+  try { fs.mkdirSync(DATA, { recursive: true }); } catch (_) {}
+}
 const STATE_FILE = path.join(DATA, "state.json");
 const MAX_UPLOAD = 30 * 1024 * 1024;
 const MAX_IMAGE = 8 * 1024 * 1024;
-const LANDING_HTML = fs.readFileSync(path.join(PUBLIC, "landing.html"), "utf8");
+
+function getLandingHtml() {
+  try {
+    return fs.readFileSync(path.join(PUBLIC, "landing.html"), "utf8");
+  } catch (e) {
+    return "<!doctype html><html><head><meta charset='utf-8'><title>Standio</title></head><body><h1>Standio</h1><p><a href='/app'>Open 3D Studio</a></p></body></html>";
+  }
+}
 
 let state = {
   projects: [],
@@ -420,7 +434,7 @@ const server = http.createServer((req, res) => {
     // Landing page at root
     if (u.pathname === "/" || u.pathname === "/index.html") {
       res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
-      return res.end(LANDING_HTML);
+      return res.end(getLandingHtml());
     }
     // App at /app
     let p = u.pathname === "/app" ? "/index.html" : u.pathname;
@@ -768,8 +782,9 @@ server.on("upgrade", (req, socket, head) => {
     }
   });
   const drop = () => {
+    const projId = conn.projectId || "default";
     if (!clients.delete(socket)) return;
-    sendPresence();
+    sendPresence(null, projId);
     persist();
   };
   socket.on("close", drop);
@@ -783,6 +798,10 @@ setInterval(() => {
   }
 }, 25000).unref();
 
-server.listen(PORT, "0.0.0.0", () => {
-  console.log("Standio server on http://0.0.0.0:" + PORT);
-});
+if (require.main === module) {
+  server.listen(PORT, "0.0.0.0", () => {
+    console.log("Standio server on http://0.0.0.0:" + PORT);
+  });
+}
+
+module.exports = server;

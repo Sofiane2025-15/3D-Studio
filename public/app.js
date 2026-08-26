@@ -293,52 +293,75 @@ function renderMe() {
     if (img) img.classList.add("hidden");
     if (avatar) { avatar.style.display = ""; avatar.textContent = initials(me.name); avatar.style.background = `hsl(${me.hue} 62% 46%)`; }
   }
-  $("#meName").textContent = me.name;
+  const nameEl = $("#meName");
+  if (nameEl) nameEl.textContent = me.name;
+  const umName = $("#umUserName");
+  if (umName) umName.textContent = me.name;
+  const umEmail = $("#umUserEmail");
+  if (umEmail) umEmail.textContent = me.email || (me.isGoogle ? "Google Account" : "Guest Reviewer");
 }
 
 /* ------------------------------- share modal ------------------------------- */
 function openShareModal() {
-  const url = location.origin + "/app" + location.search;
-  $("#shareUrl").value = url;
-  $("#shareCopyBtn").textContent = "Copy";
+  const curPid = currentProjectId || "default";
+  const url = new URL(location.href);
+  url.pathname = "/app";
+  url.searchParams.set("p", curPid);
+  const shareStr = url.toString();
+  
+  $("#shareUrl").value = shareStr;
+  $("#shareCopyBtn").textContent = "Copy link";
   const qr = $("#shareQr");
   if (qr) qr.classList.add("hidden");
   $("#shareModal").classList.remove("hidden");
 }
-$("#shareBtn").addEventListener("click", openShareModal);
-$("#shareClose").addEventListener("click", () => $("#shareModal").classList.add("hidden"));
-$("#shareModal").addEventListener("click", (e) => { if (e.target.id === "shareModal") $("#shareModal").classList.add("hidden"); });
-$("#shareCopyBtn").addEventListener("click", async () => {
+$("#shareBtn")?.addEventListener("click", openShareModal);
+$("#shareClose")?.addEventListener("click", () => $("#shareModal").classList.add("hidden"));
+$("#shareModal")?.addEventListener("click", (e) => { if (e.target.id === "shareModal") $("#shareModal").classList.add("hidden"); });
+
+$("#shareCopyBtn")?.addEventListener("click", async () => {
   try {
     await navigator.clipboard.writeText($("#shareUrl").value);
-    $("#shareCopyBtn").textContent = "Copied!";
-    toast("Share link copied");
+    $("#shareCopyBtn").textContent = "Copied ✓";
+    toast("Share link copied to clipboard");
+    setTimeout(() => { const b = $("#shareCopyBtn"); if (b) b.textContent = "Copy link"; }, 2500);
   } catch { toast("Copy failed", "err"); }
 });
-$("#shareQrBtn").addEventListener("click", () => {
+
+$("#shareQrBtn")?.addEventListener("click", () => {
   const url = $("#shareUrl").value;
   const qr = $("#shareQr");
   const img = $("#shareQrImg");
-  img.src = "https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=" + encodeURIComponent(url);
+  img.src = "https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=" + encodeURIComponent(url);
   qr.classList.toggle("hidden");
 });
-$("#shareEmailBtn").addEventListener("click", () => {
+
+$("#shareEmailBtn")?.addEventListener("click", () => {
   const url = $("#shareUrl").value;
-  window.open("mailto:?subject=" + encodeURIComponent("Review this 3D stand â€” Standio") + "&body=" + encodeURIComponent("Open the stand review here:\n\n" + url), "_blank");
-});
-$("#shareEmbedBtn").addEventListener("click", async () => {
-  const url = $("#shareUrl").value;
-  const embed = '<iframe src="' + url + '" width="100%" height="600" frameborder="0"></iframe>';
-  try { await navigator.clipboard.writeText(embed); toast("Embed code copied"); } catch { toast("Copy failed", "err"); }
+  const curName = (projectsList.find(p => p.id === currentProjectId) || {}).name || "3D Event Stand";
+  window.open("mailto:?subject=" + encodeURIComponent("Review 3D Stand: " + curName) + "&body=" + encodeURIComponent("Hi team,\n\nPlease review the 3D event stand and leave your feedback pins and approvals here:\n\n" + url + "\n\nBest,"), "_blank");
 });
 
-/* ------------------------------- projects — server-side ------------------------------- */
+$("#shareEmbedBtn")?.addEventListener("click", async () => {
+  const url = $("#shareUrl").value;
+  const embed = '<iframe src="' + url + '" width="100%" height="600" frameborder="0" allow="accelerometer; autoplay; encrypted-media; gyroscope"></iframe>';
+  try {
+    await navigator.clipboard.writeText(embed);
+    toast("Embed iframe snippet copied");
+  } catch { toast("Copy failed", "err"); }
+});
+
+/* ------------------------------- projects — multi-project workspace ------------------------------- */
 let projectsList = [{ id: "default", name: "Default Project" }];
 const urlPid = new URLSearchParams(location.search).get("p");
 let currentProjectId = urlPid || "default";
 
 async function fetchProjects() {
   try {
+    if (fdb) {
+      // Handled via realtime onSnapshot in startFbSync
+      return;
+    }
     const res = await fetch("/api/projects");
     const j = await res.json();
     if (Array.isArray(j.projects) && j.projects.length) {
@@ -351,23 +374,46 @@ async function fetchProjects() {
     }
   } catch {}
 }
+
 function renderProjects() {
   const list = $("#projectList");
   if (!list) return;
   list.innerHTML = "";
   projectsList.forEach(p => {
-    const row = el("div", "project-row" + (p.id === currentProjectId ? " active" : ""));
-    row.innerHTML = `<span class="project-name">${esc(p.name)}<em class="project-id">${esc(p.id)}</em></span>` +
-      (p.id === currentProjectId ? '<span class="pill ok">Current</span>' : '<button class="btn-ghost vbtn" data-act="switch">Switch</button>');
-    row.querySelector('[data-act="switch"]')?.addEventListener("click", () => {
+    const isCur = p.id === currentProjectId;
+    const row = el("div", "project-row" + (isCur ? " active" : ""));
+    const createdStr = p.createdAt ? timeAgo(p.createdAt) : "Default";
+    row.innerHTML = `
+      <div class="project-row-head">
+        <span class="project-name">${esc(p.name)}</span>
+        ${isCur ? '<span class="pill ok">Active</span>' : '<button class="btn-ghost vbtn" data-act="switch">Open</button>'}
+      </div>
+      <div class="project-meta-row">
+        <span class="project-id">${esc(p.id)}</span>
+        <span>${esc(p.createdBy || "Team")} · ${createdStr}</span>
+      </div>
+    `;
+    row.querySelector('[data-act="switch"]')?.addEventListener("click", (e) => {
+      e.stopPropagation();
       location.href = "/app?p=" + encodeURIComponent(p.id);
     });
+    if (!isCur) {
+      row.addEventListener("click", () => {
+        location.href = "/app?p=" + encodeURIComponent(p.id);
+      });
+    }
     list.appendChild(row);
   });
 }
-$("#projectCreateBtn").addEventListener("click", async () => {
+
+$("#projectChip")?.addEventListener("click", () => {
+  renderProjects();
+  $("#projectModal").classList.remove("hidden");
+});
+
+$("#projectCreateBtn")?.addEventListener("click", async () => {
   const name = $("#projectNameInput").value.trim();
-  if (!name) return;
+  if (!name) { toast("Please enter a project name", "err"); return; }
   const btn = $("#projectCreateBtn");
   btn.disabled = true;
   try {
@@ -392,7 +438,9 @@ $("#projectCreateBtn").addEventListener("click", async () => {
       } else toast(j.error || "Create failed", "err");
     }
   } catch (e) { toast("Create failed: " + e.message, "err"); }
+  btn.disabled = false;
 });
+
 ["projectModal"].forEach(id => {
   const el = $("#" + id);
   if (el) el.addEventListener("click", (e) => { if (e.target.id === id) el.classList.add("hidden"); });
@@ -405,25 +453,25 @@ function toggleUserMenu(show) {
   if (!m) return;
   m.classList.toggle("hidden", show === undefined ? m.classList.contains("hidden") : !show);
 }
-$("#meChip").addEventListener("click", (e) => {
+$("#meChip")?.addEventListener("click", (e) => {
   e.stopPropagation();
   toggleUserMenu();
 });
 document.addEventListener("click", (e) => {
   if (!e.target.closest("#userMenu") && !e.target.closest("#meChip")) toggleUserMenu(false);
 });
-$("#umRename").addEventListener("click", () => {
+$("#umRename")?.addEventListener("click", () => {
   toggleUserMenu(false);
   $("#renameInput").value = me.name;
   $("#renameModal").classList.remove("hidden");
   setTimeout(() => { const i = $("#renameInput"); i.focus(); i.select(); }, 50);
 });
-$("#umProjects").addEventListener("click", () => {
+$("#umProjects")?.addEventListener("click", () => {
   toggleUserMenu(false);
   renderProjects();
   $("#projectModal").classList.remove("hidden");
 });
-$("#umSignout").addEventListener("click", async () => {
+$("#umSignout")?.addEventListener("click", async () => {
   toggleUserMenu(false);
   try { if (firebaseReady && firebaseAuth?.currentUser) await signOut(firebaseAuth); } catch (_) {}
   localStorage.removeItem("standio:me");
@@ -765,11 +813,10 @@ function createPin(c) {
   const t = c.type || "pin";
   const p = el("div", "pin type-" + t + (c.resolved ? " resolved" : "") + (hasImg ? " has-image" : "") + (c.severity==="blocker" ? " severity-blocker" : ""));
   p.style.setProperty("--c", `hsl(${c.authorHue || 220} 62% 46%)`);
-  const typeIcon = t==="arrow" ? "â†’" : t==="area" ? "â–­" : t==="dimension" ? "â†”" : t==="callout" ? "ðŸ’¬" : "";
   const badge = hasImg ? '<i class="pin-img" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="white" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="1.5" y="2.5" width="13" height="9.5" rx="1.8"/><path d="M1.5 9.2l3-2.7 2.8 2 2.1-1.5 4.1 3.2"/><circle cx="11" cy="5.2" r="1" fill="white" stroke="none"/></svg></i>' : "";
   const sevDot = c.severity ? `<i class="pin-sev sev-${c.severity}" title="${c.severity}"></i>` : "";
   p.innerHTML = "<span>1</span>" + badge + sevDot;
-  p.title = `[${t}] ${c.author}: ${c.text.slice(0, 80)}` + (hasImg ? " Â· ðŸ“Ž" : "") + (c.assignedTo ? ` Â· @${c.assignedTo}` : "") + (c.severity ? ` Â· ${c.severity}` : "");
+  p.title = `[${t}] ${c.author}: ${c.text.slice(0, 80)}` + (hasImg ? " · [Image]" : "") + (c.assignedTo ? ` · @${c.assignedTo}` : "") + (c.severity ? ` · ${c.severity}` : "");
   p.dataset.type = t;
   p.addEventListener("click", (e) => {
     e.stopPropagation();
@@ -787,14 +834,14 @@ function createPin(c) {
   if (t==="arrow" && c.normal) {
     const dir = new THREE.Vector3(...c.normal).normalize();
     const origin = new THREE.Vector3(c.pos[0], c.pos[1], c.pos[2]);
-    const arrow = new THREE.ArrowHelper(dir, origin, 0.35, 0x0071e3, 0.12, 0.08);
+    const arrow = new THREE.ArrowHelper(dir, origin, 0.35, 0x10a37f, 0.12, 0.08);
     arrow.cone.material.transparent = true; arrow.cone.material.opacity = 0.9;
     arrow.line.material.transparent = true; arrow.line.material.opacity = 0.9;
     scene.add(arrow);
     p._helper = arrow;
   } else if (t==="area") {
     const geom = new THREE.CircleGeometry(0.22, 24);
-    const mat = new THREE.MeshBasicMaterial({ color: 0x0071e3, transparent:true, opacity:0.18, side: THREE.DoubleSide, depthTest:false });
+    const mat = new THREE.MeshBasicMaterial({ color: 0x10a37f, transparent:true, opacity:0.2, side: THREE.DoubleSide, depthTest:false });
     const mesh = new THREE.Mesh(geom, mat);
     mesh.position.set(c.pos[0], c.pos[1]+0.02, c.pos[2]);
     mesh.rotation.x = -Math.PI/2;
@@ -835,8 +882,7 @@ function syncPins() {
     p.el.querySelector("span").textContent = i + 1;
     p.el.classList.toggle("has-image", !!c.imageUrl);
     p.el.classList.toggle("severity-blocker", c.severity==="blocker");
-    // title already set on create, refresh for live severity changes
-    p.el.title = `[${c.type||"pin"}] ${c.author}: ${c.text.slice(0, 80)}` + (c.imageUrl ? " Â· ðŸ“Ž" : "") + (c.assignedTo ? ` Â· @${c.assignedTo}` : "") + (c.severity ? ` Â· ${c.severity}` : "") + ` Â· ${c.status}`;
+    p.el.title = `[${c.type||"pin"}] ${c.author}: ${c.text.slice(0, 80)}` + (c.imageUrl ? " · [Image]" : "") + (c.assignedTo ? ` · @${c.assignedTo}` : "") + (c.severity ? ` · ${c.severity}` : "") + ` · ${c.status}`;
   });
   if (selectedPin && !state.comments.some((c) => c.id === selectedPin)) selectedPin = null;
 }
@@ -870,17 +916,15 @@ function selectPin(id) {
       }
     }
   }
-  // re-render comments to reflect sel + ensure visibility, syncPins will be called inside
   renderComments();
   document.querySelector('.tab[data-tab="comments"]')?.click();
-  // scroll after render (next frame ensures DOM updated)
   requestAnimationFrame(()=>{
     const item = document.querySelector("#cmtList .cmt.sel");
     if (item) item.scrollIntoView({ behavior: "smooth", block: "center" });
   });
 }
 
-/* ------------------------------- render: comments â€” with image reference ------------------------------- */
+/* ------------------------------- render: comments — with image reference ------------------------------- */
 function openLightbox(url, caption) {
   const lb = $("#imageLightbox");
   if (!lb) return;
@@ -914,11 +958,11 @@ function renderComments() {
     const empty = $("#cmtEmpty");
     empty.style.display = "";
     empty.querySelector("b").textContent = "No matches";
-    empty.querySelector("span").textContent = `No ${inboxFilter} items â€” try All.`;
+    empty.querySelector("span").textContent = `No ${inboxFilter} items — try All.`;
   } else if (filtered.length) {
     const empty = $("#cmtEmpty");
     empty.querySelector("b").textContent = "No feedback yet";
-    empty.querySelector("span").textContent = "Click the stand to pin a comment. Precise, contextual feedback â€” synced live.";
+    empty.querySelector("span").textContent = "Click the stand to pin a comment. Precise, contextual feedback — synced live.";
   }
   filtered.forEach((c, idx) => {
     const i = allSorted.indexOf(c);
@@ -929,7 +973,7 @@ function renderComments() {
     const typeLabel = c.type || "pin";
     const sev = c.severity;
     const sevClass = sev ? ` sev-${sev}` : "";
-    const sevIcon = sev==="blocker" ? "â– " : sev==="suggestion" ? "â—" : sev==="question" ? "?" : sev==="praise" ? "â˜…" : "";
+    const sevIcon = sev==="blocker" ? "■" : sev==="suggestion" ? "●" : sev==="question" ? "?" : sev==="praise" ? "★" : "";
     const item = el("div", "cmt" + (c.id === selectedPin ? " sel" : "") + (c.status==="resolved" ? " resolved" : "") + (isVerified ? " verified" : "") + (hasImg ? " has-image" : "") + ` type-${typeLabel}`);
     const safeImg = hasImg ? esc(c.imageUrl) : "";
     const alt = hasImg ? `Reference for pin #${i + 1}` : "";
@@ -948,23 +992,23 @@ function renderComments() {
            <span class="cmt-time">${timeAgo(c.ts)}</span>
          </div>
          <div class="cmt-text">${esc(c.text)}</div>
-         ${hasImg ? `<button class="cmt-thumb" data-act="image" title="View reference" aria-label="View image"><img src="${safeImg}" alt="${esc(alt)}" loading="lazy"/><span class="cmt-thumb-zoom">${ICONS.eye}</span></button>` : ""}
-         ${c.camera ? `<div class="cmt-camera" title="Exact camera saved â€” click locate to replay">&#9673; camera saved Â· ${c.camera.fov?Math.round(c.camera.fov):42}Â°</div>` : ""}
+         ${hasImg ? `<button class="cmt-thumb" data-act="image" title="View reference image" aria-label="View image"><img src="${safeImg}" alt="${esc(alt)}" loading="lazy"/><span class="cmt-thumb-zoom">${ICONS.eye}</span></button>` : ""}
+         ${c.camera ? `<div class="cmt-camera" title="Exact camera saved — click locate to replay">◉ Camera saved · ${c.camera.fov?Math.round(c.camera.fov):42}°</div>` : ""}
          ${replies.length ? `<div class="cmt-replies">${replies.map(r=>`<div class="cmt-reply"><div class="cmt-reply-head"><span class="cmt-reply-author" style="color:hsl(${r.authorHue||220} 62% 46%)">${esc(r.author)}</span><span class="cmt-reply-time">${timeAgo(r.ts)}</span></div><div class="cmt-reply-text">${esc(r.text)}</div></div>`).join("")}</div>` : ""}
          <div class="cmt-reply-box hidden" data-reply-box="${c.id}">
-           <input class="cmt-reply-input" placeholder="Replyâ€¦ @name" maxlength="500" data-reply-input="${c.id}"/>
+           <input class="cmt-reply-input" placeholder="Reply... @name" maxlength="500" data-reply-input="${c.id}"/>
            <button class="btn-ghost vbtn" data-act="send-reply">Reply</button>
          </div>
-         ${c.normal ? `<div class="cmt-meta">normal ${c.normal.map(n=>n.toFixed(2)).join(", ")}</div>` : ""}
+         ${c.normal ? `<div class="cmt-meta">normal (${c.normal.map(n=>n.toFixed(2)).join(", ")})</div>` : ""}
        </div>
        <div class="cmt-actions">
-         <button class="mini" data-act="locate" title="Replay exact camera">${ICONS.locate}</button>
+         <button class="mini" data-act="locate" title="Replay camera">${ICONS.locate}</button>
          <button class="mini" data-act="reply" title="Reply">${ICONS.callout}</button>
          <button class="mini${c.status!=="open" ? " on" : ""}" data-act="resolve" title="${c.status==="open" ? "Resolve" : c.status==="resolved" ? "Verify" : "Reopen"}">${c.status==="verified"?ICONS.shield:c.status==="resolved"?ICONS.check:ICONS.check}</button>
          ${mine || c.author === "Standio AI" ? `<button class="mini del" data-act="del" title="Delete">${ICONS.trash}</button>` : ""}
        </div>`;
     const thumb = item.querySelector('[data-act="image"]');
-    if (thumb) thumb.addEventListener("click", (e) => { e.stopPropagation(); openLightbox(c.imageUrl, `${c.author} Â· #${i+1} ${c.type||"pin"} â€” ${c.text.slice(0,90)}`); });
+    if (thumb) thumb.addEventListener("click", (e) => { e.stopPropagation(); openLightbox(c.imageUrl, `${c.author} · #${i+1} ${c.type||"pin"} — ${c.text.slice(0,90)}`); });
     const replyBox = item.querySelector(`[data-reply-box="${c.id}"]`);
     const replyInput = item.querySelector(`[data-reply-input="${c.id}"]`);
     item.addEventListener("click", (e) => {
@@ -996,7 +1040,6 @@ function renderComments() {
         return;
       }
       if (act === "del") { send({ type: "comment:delete", id: c.id }); return; }
-      // clicking input should not select
       if (e.target.closest(".cmt-reply-box")) return;
       selectPin(c.id);
     });
@@ -1033,7 +1076,7 @@ function renderApprovals() {
   const banner = $("#approvalBanner");
   banner.className = "approval-banner " + os.tone;
   banner.innerHTML = os.icon +
-    `<div><b>${os.label}</b><span>${os.total ? os.approved + " of " + os.total + " reviewer" + (os.total === 1 ? "" : "s") + " approved" : "No decisions yet â€” be the first to review the stand"}</span></div>`;
+    `<div><b>${os.label}</b><span>${os.total ? os.approved + " of " + os.total + " reviewer" + (os.total === 1 ? "" : "s") + " approved" : "No decisions yet — be the first to review the stand"}</span></div>`;
   $("#approvalList").innerHTML = "";
   $("#apprEmpty").classList.toggle("hidden", entries.length > 0);
   for (const [id, a] of entries) {
@@ -1079,10 +1122,10 @@ function renderWorkflow(){
   });
   if (hist) {
     const h = state.workflow?.history || [];
-    if (!h.length) hist.innerHTML = `<div class="wf-history-empty">Draft â†’ ship when ready. Click a stage above.</div>`;
+    if (!h.length) hist.innerHTML = `<div class="wf-history-empty">Draft → ship when ready. Click a stage above.</div>`;
     else {
       const last = h[h.length-1];
-      hist.innerHTML = `<div class="wf-history-row">${esc(last.by)} moved <b>${esc(WORKFLOW_LABELS[last.from]||last.from)}</b> â†’ <b>${esc(WORKFLOW_LABELS[last.to]||last.to)}</b> Â· ${timeAgo(last.ts)}</div>`;
+      hist.innerHTML = `<div class="wf-history-row">${esc(last.by)} moved <b>${esc(WORKFLOW_LABELS[last.from]||last.from)}</b> → <b>${esc(WORKFLOW_LABELS[last.to]||last.to)}</b> · ${timeAgo(last.ts)}</div>`;
     }
   }
 }
@@ -1700,9 +1743,9 @@ function renderVersionDiff(){
   const dFoot = (sB.x*sB.z - sA.x*sA.z).toFixed(2);
   const warn = Math.abs(+dH) > 0.15 || Math.abs(+dW) > 0.2;
   diffEl.classList.remove("hidden");
-  diffEl.innerHTML = `<div class="vd-head"><b>Diff A â†’ B</b><span class="${warn?"vd-warn":"vd-ok"}">${warn?"Review needed":"Minor change"}</span></div>
-    <div class="vd-grid"><span>W ${sA.x.toFixed(2)} â†’ ${sB.x.toFixed(2)} <em>Î”${dW}m</em></span><span>H ${sA.y.toFixed(2)} â†’ ${sB.y.toFixed(2)} <em>Î”${dH}m</em></span><span>D ${sA.z.toFixed(2)} â†’ ${sB.z.toFixed(2)} <em>Î”${dD}m</em></span><span>Foot ${ (sA.x*sA.z).toFixed(2)} â†’ ${(sB.x*sB.z).toFixed(2)} <em>Î”${dFoot}mÂ²</em></span></div>
-    <div class="vd-note">Green = compare B side-by-side. Check aisle clearance if footprint grew.</div>`;
+  diffEl.innerHTML = `<div class="vd-head"><b>Diff A → B</b><span class="${warn?"vd-warn":"vd-ok"}">${warn?"Review needed":"Minor change"}</span></div>
+    <div class="vd-grid"><span>W ${sA.x.toFixed(2)} → ${sB.x.toFixed(2)} <em>Δ${dW}m</em></span><span>H ${sA.y.toFixed(2)} → ${sB.y.toFixed(2)} <em>Δ${dH}m</em></span><span>D ${sA.z.toFixed(2)} → ${sB.z.toFixed(2)} <em>Δ${dD}m</em></span><span>Foot ${(sA.x*sA.z).toFixed(2)} → ${(sB.x*sB.z).toFixed(2)} <em>Δ${dFoot}m²</em></span></div>
+    <div class="vd-note">Green = compare B side-by-side. Verify aisle clearances if dimensions increased.</div>`;
 }
 function renderVersions() {
   renderVersionDiff();
@@ -1716,7 +1759,7 @@ function renderVersions() {
     row.innerHTML =
       `<div class="vrow-main">
          <div class="vrow-name">${esc(m.name)}</div>
-         <div class="vrow-meta">${m.ts ? timeAgo(m.ts) : "built-in"} Â· ${esc(m.addedBy || "Team")}${m.bytes ? " Â· " + fmtBytes(m.bytes) : ""}</div>
+         <div class="vrow-meta">${m.ts ? timeAgo(m.ts) : "built-in"} · ${esc(m.addedBy || "Team")}${m.bytes ? " · " + fmtBytes(m.bytes) : ""}</div>
        </div>
        ${isActive ? '<span class="pill ok">Active</span>' : m.id === "default" ? '<span class="pill">default</span>' : ""}
        ${!isActive ? '<button class="btn-ghost vbtn" data-act="activate">Activate</button>' : ""}
@@ -1762,9 +1805,9 @@ function renderCompareChip() {
   chip.innerHTML =
     '<span class="cc-tag">A</span><span class="cc-name">' + esc(state.activeModel ? state.activeModel.name : "active") + "</span>" +
     '<span class="cc-vs">vs</span><span class="cc-tag b">B</span><span class="cc-name">' + esc(compare.name) + "</span>" +
-    '<span class="cc-exit">âœ• Exit</span>';
+    '<span class="cc-exit">✕ Exit</span>';
 }
-$("#compareChip").addEventListener("click", stopCompare);
+$("#compareChip")?.addEventListener("click", stopCompare);
 
 function placeLabel(node, worldPos) {
   _v2.copy(worldPos).applyMatrix4(camera.matrixWorldInverse);
@@ -1954,14 +1997,14 @@ function buildFindings(st) {
   // 8 white balance
   if (st.areas.white / Math.max(1, st.areas.total) > 0.45) F.push({ tone:"info", cat:cats.lighting, conf:72, title:"High white ratio", body:"Premium but can wash out under dim hall 150lux.", anchor:[0,st.h*0.5,-st.d*0.4], fix:"Switch one wall to warm white or add texture." });
   // 9 totem/table presence
-  if (!st.totem) F.push({ tone:"info", cat:cats.hierarchy, conf:69, title:"No vertical totem", body:"Vertical element helps 10m aisle visibility.", anchor:[st.w*0.4,st.h*0.6,0], fix:"Add 0.5Ã—2.4m totem rear corner." });
+  if (!st.totem) F.push({ tone:"info", cat:cats.hierarchy, conf:69, title:"No vertical totem", body:"Vertical element helps 10m aisle visibility.", anchor:[st.w*0.4,st.h*0.6,0], fix:"Add 0.5×2.4m totem rear corner." });
   // 10 legibility
-  F.push({ tone:"info", cat:cats.hierarchy, conf:85, title:"3m legibility check", body:"Stand back 3m â€” tagline must read in 2s. If not, pin it now.", anchor:[0,st.h*0.6,0], fix:"60mm cap-height minimum, high contrast." });
+  F.push({ tone:"info", cat:cats.hierarchy, conf:85, title:"3m legibility check", body:"Stand back 3m — tagline must read in 2s. If not, pin it now.", anchor:[0,st.h*0.6,0], fix:"60mm cap-height minimum, high contrast." });
   // confidence sort: warn first
   return F.sort((a,b)=> (b.tone==="warn")-(a.tone==="warn") || b.conf - a.conf).slice(0, 8);
 }
 
-$("#btnAI").addEventListener("click", () => {
+$("#btnAI")?.addEventListener("click", () => {
   const box = $("#aiResults");
   if (!modelStats) return toast("Load a model first", "err");
   $("#btnAI").disabled = true;
@@ -1973,7 +2016,7 @@ $("#btnAI").addEventListener("click", () => {
     const warnCount = findings.filter(f=>f.tone==="warn").length;
     const okCount = findings.filter(f=>f.tone==="ok").length;
     const summary = el("div","ai-summary");
-    summary.innerHTML = `<span class="ai-summary-badge warn">${warnCount} warn</span><span class="ai-summary-badge ok">${okCount} ok</span><span class="ai-summary-meta">${findings.length} checks Â· ${modelStats.nodes} elements</span>`;
+    summary.innerHTML = `<span class="ai-summary-badge warn">${warnCount} warn</span><span class="ai-summary-badge ok">${okCount} ok</span><span class="ai-summary-meta">${findings.length} checks · ${modelStats.nodes} elements</span>`;
     box.appendChild(summary);
     findings.forEach((f) => {
       const item = el("div", "ai-item");
@@ -2024,7 +2067,6 @@ resize();
 
 const clock = new THREE.Clock();
 let pulse = 0;
-let _lastDiff = 0;
 function tick() {
   requestAnimationFrame(tick);
   const dt = Math.min(clock.getDelta(), 0.1);
@@ -2041,7 +2083,6 @@ function tick() {
   updatePinTransforms();
   updateMeasureLabel();
   updateVersionLabels();
-  if (Date.now() - _lastDiff > 600) { _lastDiff = Date.now(); renderVersionDiff(); }
   renderer.render(scene, camera);
 }
 tick();
