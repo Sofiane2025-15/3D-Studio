@@ -45,6 +45,11 @@
     </a>
   </div>
 
+  <div class="project-chip" id="projectChip" title="Switch project" role="button" tabindex="0">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/></svg>
+    <span id="projectChipName">Project</span>
+  </div>
+
   <div class="model-chip" id="modelChip" title="Current 3D model">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M21 8.2 12 3 3 8.2v7.6l9 5.2 9-5.2V8.2z"/><path d="M3 8.2l9 5.2 9-5.2M12 21v-7.6"/></svg>
     <span id="modelName">event_stand.glb</span>
@@ -53,10 +58,15 @@
   <div class="topbar-right">
     <div class="presence" id="presence" title="Live presence"></div>
     <button class="icon-btn" id="shareBtn" title="Share" aria-label="Share link"></button>
-    <div class="me" id="meChip" title="Change your display name" role="button" tabindex="0">
+    <div class="me" id="meChip" title="Account" role="button" tabindex="0">
       <img class="avatar avatar-img hidden" id="meAvatarImg" alt=""/>
       <div class="avatar" id="meAvatar">?</div>
-      <span id="meName">â€¦</span>
+      <span id="meName">…</span>
+    </div>
+    <div class="user-menu hidden" id="userMenu">
+      <button class="um-item" id="umRename">Rename</button>
+      <button class="um-item" id="umProjects">Projects</button>
+      <button class="um-item um-danger" id="umSignout">Sign out</button>
     </div>
   </div>
 </header>
@@ -100,7 +110,11 @@
           <button class="inbox-btn" data-filter="blocker">Blockers</button>
         </div>
         <span class="inbox-count" id="inboxCount"></span>
+        <button class="ai-digest-btn" id="btnDigest" title="AI summary of open feedback">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.6l2 5.1 5.2 2-5.2 2-2 5.1-2-5.1-5.2-2 5.2-2 2-5.1z"/></svg> Digest
+        </button>
       </div>
+      <div class="ai-digest-card hidden" id="digestCard"></div>
       <div id="cmtList"></div>
       <div class="empty" id="cmtEmpty">
         <div class="empty-art" aria-hidden="true">
@@ -168,12 +182,15 @@
     <div class="compose-meta-row">
       <select id="composeSeverity" class="compose-select" aria-label="Severity">
         <option value="">Severity: none</option>
-        <option value="blocker">â–  Blocker</option>
-        <option value="suggestion">â— Suggestion</option>
+        <option value="blocker">■ Blocker</option>
+        <option value="suggestion">● Suggestion</option>
         <option value="question">? Question</option>
-        <option value="praise">â˜… Praise</option>
+        <option value="praise">★ Praise</option>
       </select>
-      <input id="composeAssignee" class="compose-input" placeholder="Assign toâ€¦ (name)" maxlength="40"/>
+      <input id="composeAssignee" class="compose-input" placeholder="Assign to… (name)" maxlength="40"/>
+      <button class="triage-btn" id="btnTriage" title="AI auto-fills severity & assignee from your text">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.6l2 5.1 5.2 2-5.2 2-2 5.1-2-5.1-5.2-2 5.2-2 2-5.1z"/></svg> Auto
+      </button>
     </div>
 
     <div class="compose-image" id="composeImageZone" tabindex="0" role="button" aria-label="Attach reference image">

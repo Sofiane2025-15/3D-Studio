@@ -1,4 +1,4 @@
-﻿/* ======================= Standio â€” 3D Event Stand Review ======================= */
+/* ======================= Standio â€” 3D Event Stand Review ======================= */
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
@@ -142,7 +142,7 @@ if (firebaseReady) {
       store.me = me;
       renderMe();
       unlockApp();
-      if (wsReady) sendRaw({ type: "hello", id: me.id, name: me.name, hue: me.hue, photoURL });
+      if (wsReady) sendRaw({ type: "hello", id: me.id, name: me.name, hue: me.hue, photoURL, projectId: currentProjectId });
     } else {
       lockApp();
     }
@@ -160,7 +160,7 @@ $("#authGuestBtn").addEventListener("click", () => {
   store.me = me;
   renderMe();
   hideAuthModal();
-  if (wsReady) sendRaw({ type: "hello", id: me.id, name: me.name, hue: me.hue });
+  if (wsReady) sendRaw({ type: "hello", id: me.id, name: me.name, hue: me.hue, projectId: currentProjectId });
   toast("Welcome, " + me.name);
 });
 $("#gateGuestBtn").addEventListener("click", () => {
@@ -220,51 +220,57 @@ $("#shareEmbedBtn").addEventListener("click", async () => {
   try { await navigator.clipboard.writeText(embed); toast("Embed code copied"); } catch { toast("Copy failed", "err"); }
 });
 
-/* ------------------------------- project management ------------------------------- */
-let projects = [{ id: "default", name: "Default Project" }];
-let currentProjectId = "default";
-try {
-  const saved = JSON.parse(localStorage.getItem("standio:projects") || "null");
-  if (Array.isArray(saved) && saved.length) projects = saved;
-  currentProjectId = localStorage.getItem("standio:project") || "default";
-} catch {}
+/* ------------------------------- projects — server-side ------------------------------- */
+let projectsList = [{ id: "default", name: "Default Project" }];
+const urlPid = new URLSearchParams(location.search).get("p");
+let currentProjectId = urlPid || "default";
 
-function saveProjects() {
-  localStorage.setItem("standio:projects", JSON.stringify(projects));
-  localStorage.setItem("standio:project", currentProjectId);
+async function fetchProjects() {
+  try {
+    const res = await fetch("/api/projects");
+    const j = await res.json();
+    if (Array.isArray(j.projects) && j.projects.length) {
+      projectsList = j.projects;
+      if (!projectsList.some(p => p.id === currentProjectId)) {
+        currentProjectId = projectsList[0].id;
+      }
+      const chipName = projectsList.find(p => p.id === currentProjectId)?.name;
+      if (chipName) { const el = $("#projectChipName"); if (el) el.textContent = chipName; }
+    }
+  } catch {}
 }
 function renderProjects() {
   const list = $("#projectList");
   if (!list) return;
   list.innerHTML = "";
-  projects.forEach(p => {
+  projectsList.forEach(p => {
     const row = el("div", "project-row" + (p.id === currentProjectId ? " active" : ""));
-    row.innerHTML = `<span class="project-name">${esc(p.name)}</span>${p.id === currentProjectId ? '<span class="pill ok">Current</span>' : '<button class="btn-ghost vbtn" data-act="switch">Switch</button>'}${p.id !== "default" ? '<button class="mini del" data-act="del" title="Delete">' + ICONS.trash + '</button>' : ''}`;
+    row.innerHTML = `<span class="project-name">${esc(p.name)}<em class="project-id">${esc(p.id)}</em></span>` +
+      (p.id === currentProjectId ? '<span class="pill ok">Current</span>' : '<button class="btn-ghost vbtn" data-act="switch">Switch</button>');
     row.querySelector('[data-act="switch"]')?.addEventListener("click", () => {
-      currentProjectId = p.id;
-      saveProjects();
-      renderProjects();
-      toast("Switched to " + p.name);
-      location.reload();
-    });
-    row.querySelector('[data-act="del"]')?.addEventListener("click", () => {
-      projects = projects.filter(x => x.id !== p.id);
-      if (currentProjectId === p.id) { currentProjectId = "default"; location.reload(); }
-      saveProjects();
-      renderProjects();
+      location.href = "/app?p=" + encodeURIComponent(p.id);
     });
     list.appendChild(row);
   });
 }
-$("#projectCreateBtn").addEventListener("click", () => {
+$("#projectCreateBtn").addEventListener("click", async () => {
   const name = $("#projectNameInput").value.trim();
   if (!name) return;
-  const id = "p-" + Date.now().toString(36);
-  projects.push({ id, name: name.slice(0, 40) });
-  saveProjects();
-  $("#projectNameInput").value = "";
-  renderProjects();
-  toast("Project created: " + name);
+  try {
+    const btn = $("#projectCreateBtn");
+    btn.disabled = true;
+    const res = await fetch("/api/projects", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name: name.slice(0, 60), createdBy: me.name }),
+    });
+    const j = await res.json();
+    if (j.project) {
+      $("#projectNameInput").value = "";
+      toast("Project created: " + j.project.name);
+      location.href = "/app?p=" + encodeURIComponent(j.project.id);
+    } else toast(j.error || "Create failed", "err");
+  } catch (e) { toast("Create failed: " + e.message, "err"); }
 });
 ["projectModal"].forEach(id => {
   const el = $("#" + id);
@@ -272,21 +278,100 @@ $("#projectCreateBtn").addEventListener("click", () => {
 });
 $("#projectClose")?.addEventListener("click", () => $("#projectModal").classList.add("hidden"));
 
-/* me chip â€” open auth or rename */
-$("#meChip").addEventListener("click", () => {
-  if (!me.name || me.name.startsWith("Guest ")) { showAuthModal(); return; }
+/* ------------------------------- user menu — rename / projects / sign out ------------------------------- */
+function toggleUserMenu(show) {
+  const m = $("#userMenu");
+  if (!m) return;
+  m.classList.toggle("hidden", show === undefined ? m.classList.contains("hidden") : !show);
+}
+$("#meChip").addEventListener("click", (e) => {
+  e.stopPropagation();
+  toggleUserMenu();
+});
+document.addEventListener("click", (e) => {
+  if (!e.target.closest("#userMenu") && !e.target.closest("#meChip")) toggleUserMenu(false);
+});
+$("#umRename").addEventListener("click", () => {
+  toggleUserMenu(false);
   $("#renameInput").value = me.name;
   $("#renameModal").classList.remove("hidden");
   setTimeout(() => { const i = $("#renameInput"); i.focus(); i.select(); }, 50);
 });
-/* allow sign out if signed in with Google */
-$("#meChip").addEventListener("dblclick", async () => {
+$("#umProjects").addEventListener("click", () => {
+  toggleUserMenu(false);
+  renderProjects();
+  $("#projectModal").classList.remove("hidden");
+});
+$("#umSignout").addEventListener("click", async () => {
+  toggleUserMenu(false);
   if (firebaseReady && firebaseAuth?.currentUser) {
-    await signOut(firebaseAuth);
-    me = ensureMe();
-    renderMe();
-    toast("Signed out");
+    try { await signOut(firebaseAuth); } catch (_) {}
   }
+  localStorage.removeItem("standio:me");
+  lockApp();
+  toast("Signed out");
+});
+
+/* ------------------------------- AI — digest + smart triage ------------------------------- */
+$("#btnDigest").addEventListener("click", async () => {
+  const card = $("#digestCard");
+  const btn = $("#btnDigest");
+  btn.disabled = true;
+  card.classList.remove("hidden");
+  card.innerHTML = '<div class="digest-loading"><i></i><i></i><i></i></div>';
+  try {
+    const res = await fetch("/api/ai/digest", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ projectId: currentProjectId }),
+    });
+    const j = await res.json();
+    if (!res.ok) {
+      card.innerHTML = '<div class="digest-err">' + esc(j.error || "AI unavailable") + (res.status === 501 ? " — add API keys in .env" : "") + '</div>';
+    } else if (j.empty) {
+      card.innerHTML = '<div class="digest-empty">No open feedback to summarize — inbox zero.</div>';
+    } else {
+      const sections = String(j.digest).split(/\n(?=BLOCKERS:|THEMES:|NEXT ACTIONS:)/g);
+      const renderSec = (s) => {
+        const m = s.match(/^(BLOCKERS|THEMES|NEXT ACTIONS):\s*([\s\S]*)$/);
+        if (!m) return "";
+        const label = m[1] === "BLOCKERS" ? "Blockers" : m[1] === "THEMES" ? "Themes" : "Next actions";
+        const cls = m[1] === "BLOCKERS" ? "d-blockers" : m[1] === "THEMES" ? "d-themes" : "d-actions";
+        const items = m[2].split("\n").map(x => x.replace(/^[-•*\d.]+\s*/, "").trim()).filter(Boolean);
+        return `<div class="digest-sec ${cls}"><b>${label}</b><ul>${items.map(i => `<li>${esc(i)}</li>`).join("")}</ul></div>`;
+      };
+      card.innerHTML = `<div class="digest-head"><b>AI Digest</b><span>${j.count} open</span><button class="mini del" id="digestClose">${ICONS.x}</button></div>` +
+        sections.map(renderSec).join("");
+      $("#digestClose").addEventListener("click", () => card.classList.add("hidden"));
+    }
+  } catch (e) {
+    card.innerHTML = '<div class="digest-err">' + esc(e.message) + '</div>';
+  }
+  btn.disabled = false;
+});
+
+$("#btnTriage").addEventListener("click", async () => {
+  const text = $("#composeText").value.trim();
+  if (!text) { toast("Write your comment first", "err"); return; }
+  const btn = $("#btnTriage");
+  btn.disabled = true;
+  btn.classList.add("busy");
+  try {
+    const res = await fetch("/api/ai/triage", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text }),
+    });
+    const j = await res.json();
+    if (!res.ok) { toast(j.error || "AI unavailable", "err"); }
+    else {
+      if (j.severity) $("#composeSeverity").value = j.severity;
+      if (j.assignee) $("#composeAssignee").value = j.assignee;
+      toast(j.reason ? "Triaged: " + j.reason : "Triaged");
+    }
+  } catch (e) { toast("Triage failed: " + e.message, "err"); }
+  btn.disabled = false;
+  btn.classList.remove("busy");
 });
 
 /* ------------------------------- state â€” advanced ------------------------------- */
@@ -943,7 +1028,7 @@ function connect() {
   ws = new WebSocket(proto + "://" + location.host + "/ws");
   ws.onopen = () => {
     wsReady = true;
-    sendRaw({ type: "hello", id: me.id, name: me.name, hue: me.hue });
+    sendRaw({ type: "hello", id: me.id, name: me.name, hue: me.hue, projectId: currentProjectId });
     while (outbox.length) sendRaw(outbox.shift());
   };
   ws.onmessage = (m) => {
@@ -1402,7 +1487,7 @@ async function uploadGLB(file) {
 async function postUpload(buf, fileName) {
   const res = await fetch("/api/upload", {
     method: "POST",
-    headers: { "Content-Type": "model/gltf-binary", "X-File-Name": fileName || "model.glb", "X-Added-By": me.name },
+    headers: { "Content-Type": "model/gltf-binary", "X-File-Name": fileName || "model.glb", "X-Added-By": me.name, "X-Project-Id": currentProjectId },
     body: buf,
   });
   if (!res.ok) {
@@ -1573,7 +1658,7 @@ $("#renameSave").addEventListener("click", () => {
   store.me = me;
   renderMe();
   $("#renameModal").classList.add("hidden");
-  sendRaw({ type: "hello", id: me.id, name: me.name, hue: me.hue });
+  sendRaw({ type: "hello", id: me.id, name: me.name, hue: me.hue, projectId: currentProjectId });
   toast("Welcome, " + me.name);
 });
 ["composeModal", "renameModal", "urlModal", "versionsModal", "imageLightbox", "shareModal", "projectModal", "authModal"].forEach((id) => {
@@ -1783,6 +1868,7 @@ function tick() {
 tick();
 
 /* ------------------------------- boot ------------------------------- */
+fetchProjects();
 renderAll();
 connect();
 loadModel(state.activeModel.url, state.activeModel.name);
