@@ -438,6 +438,30 @@ const server = http.createServer((req, res) => {
   }
 });
 
+/* ------------------------------- GitHub-backed file storage (free, CORS-open via raw.githubusercontent) ------------------------------- */
+const GH_TOKEN = process.env.GITHUB_TOKEN || "";
+const GH_REPO = process.env.GITHUB_REPO || "Sofiane2025-15/3D-Studio";
+const GH_BRANCH = process.env.GITHUB_BRANCH || "main";
+async function ghUpload(relPath, buf, message) {
+  if (!GH_TOKEN) throw new Error("GITHUB_TOKEN not configured");
+  const api = `https://api.github.com/repos/${GH_REPO}/contents/${relPath}`;
+  const res = await fetch(api, {
+    method: "PUT",
+    headers: {
+      Authorization: "Bearer " + GH_TOKEN,
+      Accept: "application/vnd.github+json",
+      "Content-Type": "application/json",
+      "User-Agent": "standio",
+    },
+    body: JSON.stringify({ message: message || "standio upload", content: buf.toString("base64"), branch: GH_BRANCH }),
+  });
+  if (!res.ok) {
+    const t = await res.text().catch(() => "");
+    throw new Error("GitHub " + res.status + (t ? ": " + t.slice(0, 160) : ""));
+  }
+  return `https://raw.githubusercontent.com/${GH_REPO}/${GH_BRANCH}/${relPath}`;
+}
+
 function handleUpload(req, res) {
   const chunks = [];
   let size = 0, rejected = false;
@@ -452,7 +476,7 @@ function handleUpload(req, res) {
     }
     chunks.push(c);
   });
-  req.on("end", () => {
+  req.on("end", async () => {
     if (rejected) return;
     const buf = Buffer.concat(chunks);
     if (buf.length < 12 || buf.readUInt32LE(0) !== 0x46546c67) {
@@ -463,21 +487,37 @@ function handleUpload(req, res) {
     const name = provided.toLowerCase().endsWith(".glb")
       ? "upload-" + Date.now() + "-" + provided
       : "upload-" + Date.now() + ".glb";
-    fs.mkdirSync(MODELS, { recursive: true });
-    fs.writeFileSync(path.join(MODELS, name), buf);
+    const pidRaw = String(req.headers["x-project-id"] || "default").trim();
+    const pid = state.projects.some(p => p.id === pidRaw) ? pidRaw : "default";
     const entry = {
       id: "m" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
-      name, url: "/models/" + name, ts: Date.now(),
+      name, ts: Date.now(),
       addedBy: String(req.headers["x-added-by"] || "Team").slice(0, 40),
       bytes: buf.length,
     };
-    const pidRaw = String(req.headers["x-project-id"] || "default").trim();
-    const pid = state.projects.some(p => p.id === pidRaw) ? pidRaw : "default";
+    // GitHub storage first (works on serverless), disk fallback for local dev
+    if (GH_TOKEN) {
+      try {
+        const url = await ghUpload(`models/${pid}/${name}`, buf, `standio: model ${pid}/${name}`);
+        entry.url = url;
+      } catch (e) {
+        console.error("[gh] glb upload failed:", e.message);
+        try { fs.mkdirSync(MODELS, { recursive: true }); fs.writeFileSync(path.join(MODELS, name), buf); entry.url = "/models/" + name; }
+        catch (e2) {
+          res.writeHead(502, { "Content-Type": "application/json" });
+          return res.end(JSON.stringify({ error: "Upload failed: " + e.message }));
+        }
+      }
+    } else {
+      fs.mkdirSync(MODELS, { recursive: true });
+      fs.writeFileSync(path.join(MODELS, name), buf);
+      entry.url = "/models/" + name;
+    }
     const d = projData(pid);
     d.models.push(entry);
     if (d.models.length > 30) {
       const old = d.models.shift();
-      if (old.id !== "default") { try { fs.unlinkSync(path.join(MODELS, path.basename(old.url))); } catch (_) {} }
+      if (old.id !== "default" && old.url && old.url.startsWith("/models/")) { try { fs.unlinkSync(path.join(MODELS, path.basename(old.url))); } catch (_) {} }
     }
     d.model = Object.assign({}, entry);
     persist();
@@ -504,7 +544,7 @@ function handleImageUpload(req, res) {
     }
     chunks.push(c);
   });
-  req.on("end", () => {
+  req.on("end", async () => {
     if (rejected) return;
     try {
       const buf = Buffer.concat(chunks);
@@ -548,12 +588,21 @@ function handleImageUpload(req, res) {
       const provided = String(req.headers["x-file-name"] || "image").replace(/[^a-zA-Z0-9._-]/g, "").slice(0, 40) || "image";
       const base = provided.replace(/\.[a-z0-9]+$/i, "").slice(0, 24) || "image";
       const name = "img-" + Date.now() + "-" + base + ext;
-      fs.mkdirSync(UPLOADS, { recursive: true });
-      const outPath = path.join(UPLOADS, name);
-      // prevent path traversal and ensure inside UPLOADS
-      if (!outPath.startsWith(UPLOADS)) throw new Error("Invalid path");
-      fs.writeFileSync(outPath, buf);
-      const url = "/uploads/" + name;
+      let url = null;
+      if (GH_TOKEN) {
+        try {
+          const pidRaw = String(req.headers["x-project-id"] || "default").trim();
+          url = await ghUpload(`uploads/${pidRaw}/${name}`, buf, `standio: image ${name}`);
+        } catch (e) { console.error("[gh] image upload failed:", e.message); }
+      }
+      if (!url) {
+        fs.mkdirSync(UPLOADS, { recursive: true });
+        const outPath = path.join(UPLOADS, name);
+        // prevent path traversal and ensure inside UPLOADS
+        if (!outPath.startsWith(UPLOADS)) throw new Error("Invalid path");
+        fs.writeFileSync(outPath, buf);
+        url = "/uploads/" + name;
+      }
       res.writeHead(200, { "Content-Type": "application/json" });
       res.end(JSON.stringify({ url, name, bytes: buf.length }));
     } catch (e) {

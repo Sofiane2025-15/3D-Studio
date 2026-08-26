@@ -1658,7 +1658,23 @@ async function postUploadServer(buf, fileName) {
     try { msg = (await res.json()).error || msg; } catch {}
     throw new Error(msg);
   }
-  // the "models" WS event (broadcast to all clients, incl. us) triggers loadModel
+  const j = await res.json();
+  // Firebase backend: register the version in Firestore (server WS broadcast won't reach us)
+  if (fbSync.on && fdb) {
+    const entry = {
+      id: "m" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+      name: j.name || fileName || "model.glb",
+      url: j.url,
+      ts: Date.now(), addedBy: me.name,
+      bytes: buf.byteLength || buf.length || 0,
+    };
+    try {
+      await updateDoc(metaRef(currentProjectId), { models: arrayUnion(entry), activeModel: entry });
+    } catch {
+      await setDoc(metaRef(currentProjectId), { models: [entry], activeModel: entry }, { merge: true });
+    }
+  }
+  return j.url;
 }
 
 /* ------------------------------- versions & compare ------------------------------- */
