@@ -6,3 +6,4 @@ data/
 .vercel
 
 public/uploads/
+.agents/
