@@ -3,6 +3,10 @@ import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
+import { initializeApp } from "firebase/app";
+import { getAuth, signInWithPopup, GoogleAuthProvider, onAuthStateChanged, signOut } from "firebase/auth";
+import { getStorage, ref as storageRef, uploadBytes, getDownloadURL } from "firebase/storage";
+import { firebaseConfig } from "./firebase-config.js";
 
 /* ------------------------------- helpers ------------------------------- */
 const $ = (s) => document.querySelector(s);
@@ -75,6 +79,18 @@ $("#btnAI").innerHTML = ICONS.sparkle + "<span>Run AI review</span>";
 $("#btnApprove").innerHTML = ICONS.check + "<span>Approve</span>";
 $("#btnChanges").innerHTML = ICONS.alert + "<span>Request changes</span>";
 
+/* ------------------------------- Firebase ------------------------------- */
+let firebaseApp = null, firebaseAuth = null, firebaseStorage = null;
+let firebaseReady = false;
+try {
+  if (firebaseConfig.apiKey && !firebaseConfig.apiKey.startsWith("YOUR_")) {
+    firebaseApp = initializeApp(firebaseConfig);
+    firebaseAuth = getAuth(firebaseApp);
+    firebaseStorage = getStorage(firebaseApp);
+    firebaseReady = true;
+  }
+} catch (e) { console.warn("[firebase] init failed:", e.message); }
+
 /* ------------------------------- identity ------------------------------- */
 const store = {
   get me() { try { return JSON.parse(localStorage.getItem("standio:me") || "null"); } catch { return null; } },
@@ -90,11 +106,167 @@ function ensureMe() {
 }
 let me = ensureMe();
 
+/* Firebase Auth — Google sign-in */
+function showAuthModal() {
+  $("#authModal").classList.remove("hidden");
+  setTimeout(() => $("#authNameInput").focus(), 50);
+}
+function hideAuthModal() { $("#authModal").classList.add("hidden"); }
+
+if (firebaseReady) {
+  onAuthStateChanged(firebaseAuth, (user) => {
+    if (user) {
+      const photoURL = user.photoURL || null;
+      const displayName = user.displayName || me.name;
+      me = { ...me, name: displayName, uid: user.uid, photoURL, email: user.email, isGoogle: true };
+      store.me = me;
+      renderMe();
+      if (wsReady) sendRaw({ type: "hello", id: me.id, name: me.name, hue: me.hue, photoURL });
+    }
+  });
+}
+
+$("#btnGoogleSignIn").addEventListener("click", async () => {
+  if (!firebaseReady) { toast("Firebase not configured — add config to firebase-config.js", "err"); return; }
+  try {
+    await signInWithPopup(firebaseAuth, new GoogleAuthProvider());
+    hideAuthModal();
+    toast("Signed in");
+  } catch (e) {
+    if (e.code !== "auth/popup-closed-by-user") toast("Sign-in failed: " + e.message, "err");
+  }
+});
+$("#authGuestBtn").addEventListener("click", () => {
+  const name = $("#authNameInput").value.trim();
+  if (!name) { toast("Enter a name", "err"); return; }
+  me = { ...me, name: name.slice(0, 40) };
+  store.me = me;
+  renderMe();
+  hideAuthModal();
+  if (wsReady) sendRaw({ type: "hello", id: me.id, name: me.name, hue: me.hue });
+  toast("Welcome, " + me.name);
+});
+$("#authCancel").addEventListener("click", hideAuthModal);
+$("#authModal").addEventListener("click", (e) => { if (e.target.id === "authModal") hideAuthModal(); });
+
 function renderMe() {
-  $("#meAvatar").textContent = initials(me.name);
-  $("#meAvatar").style.background = `hsl(${me.hue} 62% 46%)`;
+  const img = $("#meAvatarImg");
+  const avatar = $("#meAvatar");
+  if (me.photoURL && img) {
+    img.src = me.photoURL;
+    img.classList.remove("hidden");
+    avatar.style.display = "none";
+  } else {
+    if (img) img.classList.add("hidden");
+    if (avatar) { avatar.style.display = ""; avatar.textContent = initials(me.name); avatar.style.background = `hsl(${me.hue} 62% 46%)`; }
+  }
   $("#meName").textContent = me.name;
 }
+
+/* ------------------------------- share modal ------------------------------- */
+function openShareModal() {
+  const url = location.origin + "/app" + location.search;
+  $("#shareUrl").value = url;
+  $("#shareCopyBtn").textContent = "Copy";
+  const qr = $("#shareQr");
+  if (qr) qr.classList.add("hidden");
+  $("#shareModal").classList.remove("hidden");
+}
+$("#shareBtn").addEventListener("click", openShareModal);
+$("#shareClose").addEventListener("click", () => $("#shareModal").classList.add("hidden"));
+$("#shareModal").addEventListener("click", (e) => { if (e.target.id === "shareModal") $("#shareModal").classList.add("hidden"); });
+$("#shareCopyBtn").addEventListener("click", async () => {
+  try {
+    await navigator.clipboard.writeText($("#shareUrl").value);
+    $("#shareCopyBtn").textContent = "Copied!";
+    toast("Share link copied");
+  } catch { toast("Copy failed", "err"); }
+});
+$("#shareQrBtn").addEventListener("click", () => {
+  const url = $("#shareUrl").value;
+  const qr = $("#shareQr");
+  const img = $("#shareQrImg");
+  img.src = "https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=" + encodeURIComponent(url);
+  qr.classList.toggle("hidden");
+});
+$("#shareEmailBtn").addEventListener("click", () => {
+  const url = $("#shareUrl").value;
+  window.open("mailto:?subject=" + encodeURIComponent("Review this 3D stand — Standio") + "&body=" + encodeURIComponent("Open the stand review here:\n\n" + url), "_blank");
+});
+$("#shareEmbedBtn").addEventListener("click", async () => {
+  const url = $("#shareUrl").value;
+  const embed = '<iframe src="' + url + '" width="100%" height="600" frameborder="0"></iframe>';
+  try { await navigator.clipboard.writeText(embed); toast("Embed code copied"); } catch { toast("Copy failed", "err"); }
+});
+
+/* ------------------------------- project management ------------------------------- */
+let projects = [{ id: "default", name: "Default Project" }];
+let currentProjectId = "default";
+try {
+  const saved = JSON.parse(localStorage.getItem("standio:projects") || "null");
+  if (Array.isArray(saved) && saved.length) projects = saved;
+  currentProjectId = localStorage.getItem("standio:project") || "default";
+} catch {}
+
+function saveProjects() {
+  localStorage.setItem("standio:projects", JSON.stringify(projects));
+  localStorage.setItem("standio:project", currentProjectId);
+}
+function renderProjects() {
+  const list = $("#projectList");
+  if (!list) return;
+  list.innerHTML = "";
+  projects.forEach(p => {
+    const row = el("div", "project-row" + (p.id === currentProjectId ? " active" : ""));
+    row.innerHTML = `<span class="project-name">${esc(p.name)}</span>${p.id === currentProjectId ? '<span class="pill ok">Current</span>' : '<button class="btn-ghost vbtn" data-act="switch">Switch</button>'}${p.id !== "default" ? '<button class="mini del" data-act="del" title="Delete">' + ICONS.trash + '</button>' : ''}`;
+    row.querySelector('[data-act="switch"]')?.addEventListener("click", () => {
+      currentProjectId = p.id;
+      saveProjects();
+      renderProjects();
+      toast("Switched to " + p.name);
+      location.reload();
+    });
+    row.querySelector('[data-act="del"]')?.addEventListener("click", () => {
+      projects = projects.filter(x => x.id !== p.id);
+      if (currentProjectId === p.id) { currentProjectId = "default"; location.reload(); }
+      saveProjects();
+      renderProjects();
+    });
+    list.appendChild(row);
+  });
+}
+$("#projectCreateBtn").addEventListener("click", () => {
+  const name = $("#projectNameInput").value.trim();
+  if (!name) return;
+  const id = "p-" + Date.now().toString(36);
+  projects.push({ id, name: name.slice(0, 40) });
+  saveProjects();
+  $("#projectNameInput").value = "";
+  renderProjects();
+  toast("Project created: " + name);
+});
+["projectModal"].forEach(id => {
+  const el = $("#" + id);
+  if (el) el.addEventListener("click", (e) => { if (e.target.id === id) el.classList.add("hidden"); });
+});
+$("#projectClose")?.addEventListener("click", () => $("#projectModal").classList.add("hidden"));
+
+/* me chip — open auth or rename */
+$("#meChip").addEventListener("click", () => {
+  if (!me.name || me.name.startsWith("Guest ")) { showAuthModal(); return; }
+  $("#renameInput").value = me.name;
+  $("#renameModal").classList.remove("hidden");
+  setTimeout(() => { const i = $("#renameInput"); i.focus(); i.select(); }, 50);
+});
+/* allow sign out if signed in with Google */
+$("#meChip").addEventListener("dblclick", async () => {
+  if (firebaseReady && firebaseAuth?.currentUser) {
+    await signOut(firebaseAuth);
+    me = ensureMe();
+    renderMe();
+    toast("Signed out");
+  }
+});
 
 /* ------------------------------- state — advanced ------------------------------- */
 const state = {
@@ -126,7 +298,7 @@ renderer.toneMappingExposure = 1.0;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 
 const scene = new THREE.Scene();
-scene.fog = new THREE.Fog(0x1e1e20, 16, 34);
+scene.fog = new THREE.Fog(0xf8f9fb, 12, 26);
 
 const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 100);
 camera.position.set(5.4, 3.0, 6.2);
@@ -151,40 +323,40 @@ controls.addEventListener("change", ()=>{
   if (wsReady) sendRaw({ type: "presence:camera", pos: [camera.position.x,camera.position.y,camera.position.z], target: [controls.target.x,controls.target.y,controls.target.z], fov: camera.fov });
 });
 
-const hemi = new THREE.HemisphereLight(0xffffff, 0x1a1a1e, 0.35);
+const hemi = new THREE.HemisphereLight(0xffffff, 0xe8e8ec, 0.45);
 scene.add(hemi);
-const key = new THREE.DirectionalLight(0xffffff, 1.1);
+const key = new THREE.DirectionalLight(0xffffff, 1.15);
 key.position.set(5, 8, 4);
 key.castShadow = true;
 key.shadow.mapSize.set(2048, 2048);
 key.shadow.camera.left = -6; key.shadow.camera.right = 6;
 key.shadow.camera.top = 6; key.shadow.camera.bottom = -6;
 key.shadow.camera.near = 1; key.shadow.camera.far = 25;
-key.shadow.bias = -0.0004;
+key.shadow.bias = -0.0005;
 key.shadow.radius = 4;
 scene.add(key);
-const rim = new THREE.DirectionalLight(0x22c55e, 0.18);
+const rim = new THREE.DirectionalLight(0xcbd5e1, 0.22);
 rim.position.set(-6, 4, -5);
 scene.add(rim);
 
 const groundShadow = new THREE.Mesh(
-  new THREE.CircleGeometry(9, 64),
-  new THREE.ShadowMaterial({ opacity: 0.22 })
+  new THREE.CircleGeometry(7, 64),
+  new THREE.ShadowMaterial({ opacity: 0.09 })
 );
 groundShadow.rotation.x = -Math.PI / 2;
-groundShadow.position.y = 0.001;
+groundShadow.position.y = 0.002;
 groundShadow.receiveShadow = true;
 scene.add(groundShadow);
 
-const grid = new THREE.GridHelper(18, 36, 0x2a2a2e, 0x1e1e20);
-grid.position.y = 0.002;
+const grid = new THREE.GridHelper(12, 12, 0xe5e7eb, 0xf3f4f6);
+grid.position.y = 0.001;
 grid.material.transparent = true;
-grid.material.opacity = 0.38;
+grid.material.opacity = 0.55;
 scene.add(grid);
 
 const ring = new THREE.Mesh(
-  new THREE.RingGeometry(2.72, 2.78, 96),
-  new THREE.MeshBasicMaterial({ color: 0x2a2a2e, transparent: true, opacity: 0.35, side: THREE.DoubleSide })
+  new THREE.RingGeometry(1.9, 1.94, 64),
+  new THREE.MeshBasicMaterial({ color: 0xd1d5db, transparent: true, opacity: 0.35, side: THREE.DoubleSide })
 );
 ring.rotation.x = -Math.PI / 2;
 ring.position.y = 0.003;
@@ -273,17 +445,22 @@ function loadModel(url, name) {
 function fitCameraTo(bbox, animate) {
   const c = bbox.getCenter(new THREE.Vector3());
   const s = bbox.getSize(new THREE.Vector3());
-  const radius = Math.max(s.x, s.y, s.z) * 0.5 + 0.5;
-  const dist = radius / Math.tan(THREE.MathUtils.degToRad(camera.fov * 0.5));
-  const dir = new THREE.Vector3(0.72, 0.42, 0.9).normalize();
+  const radius = Math.max(s.x, s.y, s.z) * 0.5 + 0.22;
+  const dist = (radius / Math.tan(THREE.MathUtils.degToRad(camera.fov * 0.5))) * 0.82;
+  const dir = new THREE.Vector3(0.62, 0.38, 0.82).normalize();
   const pos = c.clone().add(dir.multiplyScalar(dist));
   if (animate) tweenCamera(pos, c);
   else { camera.position.copy(pos); controls.target.copy(c); }
 }
 
 let camTween = null;
-function tweenCamera(toPos, toTarget) {
-  camTween = { fromPos: camera.position.clone(), toPos, fromT: controls.target.clone(), toT: toTarget, t: 0 };
+function tweenCamera(toPos, toTarget, toFov = null) {
+  camTween = {
+    fromPos: camera.position.clone(), toPos,
+    fromT: controls.target.clone(), toT: toTarget,
+    fromFov: camera.fov, toFov: toFov != null ? toFov : camera.fov,
+    t: 0
+  };
 }
 const easeInOutCubic = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 function updateTween(dt) {
@@ -292,11 +469,15 @@ function updateTween(dt) {
   const k = easeInOutCubic(camTween.t);
   camera.position.lerpVectors(camTween.fromPos, camTween.toPos, k);
   controls.target.lerpVectors(camTween.fromT, camTween.toT, k);
+  if (camTween.fromFov !== camTween.toFov) {
+    camera.fov = THREE.MathUtils.lerp(camTween.fromFov, camTween.toFov, k);
+    camera.updateProjectionMatrix();
+  }
   if (camTween.t >= 1) camTween = null;
 }
 function flyTo(pos) {
   const dir = new THREE.Vector3().subVectors(camera.position, controls.target).normalize();
-  tweenCamera(pos.clone().add(dir.multiplyScalar(3.4)), pos.clone());
+  tweenCamera(pos.clone().add(dir.multiplyScalar(3.4)), pos.clone(), null);
 }
 
 /* pin compose marker — Apple blue */
@@ -364,9 +545,9 @@ function createPin(c) {
   p.addEventListener("click", (e) => {
     e.stopPropagation();
     selectPin(c.id);
-    // fly to stored camera if available for exact reproduction
+    // exact reproduction including zoom (fov)
     if (c.camera && c.camera.pos && c.camera.target) {
-      tweenCamera(new THREE.Vector3(...c.camera.pos), new THREE.Vector3(...c.camera.target));
+      tweenCamera(new THREE.Vector3(...c.camera.pos), new THREE.Vector3(...c.camera.target), c.camera.fov);
     } else {
       flyTo(new THREE.Vector3(c.pos[0], c.pos[1], c.pos[2]));
     }
@@ -851,6 +1032,15 @@ function setComposeImageFile(file) {
 
 async function uploadPendingImage() {
   if (!pendingImageFile) return null;
+  if (firebaseReady && firebaseStorage) {
+    try {
+      const fileRef = storageRef(firebaseStorage, "images/" + Date.now() + "-" + (pendingImageFile.name || "ref.png"));
+      const snap = await uploadBytes(fileRef, pendingImageFile, { contentType: pendingImageFile.type || "image/png" });
+      return await getDownloadURL(snap.ref);
+    } catch (e) {
+      console.warn("[firebase] image upload failed, falling back to server:", e.message);
+    }
+  }
   const buf = await pendingImageFile.arrayBuffer();
   const res = await fetch("/api/image", {
     method: "POST",
@@ -1162,10 +1352,6 @@ $("#btnShot").addEventListener("click", () => {
   a.click();
   toast("Snapshot saved");
 });
-$("#shareBtn").addEventListener("click", async () => {
-  try { await navigator.clipboard.writeText(location.href); toast("Share link copied"); }
-  catch { toast("Copy failed — copy the URL manually", "err"); }
-});
 
 /* drag & drop */
 let dragDepth = 0;
@@ -1358,11 +1544,6 @@ document.querySelectorAll(".tab").forEach((t) => {
 });
 
 /* ------------------------------- modals: rename ------------------------------- */
-$("#meChip").addEventListener("click", () => {
-  $("#renameInput").value = me.name;
-  $("#renameModal").classList.remove("hidden");
-  setTimeout(() => { const i = $("#renameInput"); i.focus(); i.select(); }, 50);
-});
 $("#renameCancel").addEventListener("click", () => $("#renameModal").classList.add("hidden"));
 $("#renameSave").addEventListener("click", () => {
   const name = $("#renameInput").value.trim();
@@ -1374,7 +1555,7 @@ $("#renameSave").addEventListener("click", () => {
   sendRaw({ type: "hello", id: me.id, name: me.name, hue: me.hue });
   toast("Welcome, " + me.name);
 });
-["composeModal", "renameModal", "urlModal", "versionsModal", "imageLightbox"].forEach((id) => {
+["composeModal", "renameModal", "urlModal", "versionsModal", "imageLightbox", "shareModal", "projectModal", "authModal"].forEach((id) => {
   const el = $("#" + id);
   if (!el) return;
   el.addEventListener("click", (e) => { if (e.target.id === id) { el.classList.add("hidden"); if (id === "composeModal") closeCompose(); if (id === "imageLightbox") closeLightbox(); } });
@@ -1391,7 +1572,7 @@ window.addEventListener("keydown", (e) => {
     const lb = $("#imageLightbox");
     if (lb && !lb.classList.contains("hidden")) { closeLightbox(); return; }
     const wasCompose = !$("#composeModal").classList.contains("hidden");
-    ["composeModal", "renameModal", "urlModal", "versionsModal"].forEach((id) => $("#" + id).classList.add("hidden"));
+    ["composeModal", "renameModal", "urlModal", "versionsModal", "shareModal", "projectModal", "authModal"].forEach((id) => $("#" + id).classList.add("hidden"));
     if (wasCompose) closeCompose();
     if (commentMode || measureMode) setMode(null);
     if (selectedPin) { selectedPin = null; renderComments(); } else { syncPins(); }

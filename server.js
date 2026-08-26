@@ -14,6 +14,7 @@ const DATA = path.join(ROOT, "data");
 const STATE_FILE = path.join(DATA, "state.json");
 const MAX_UPLOAD = 30 * 1024 * 1024;
 const MAX_IMAGE = 8 * 1024 * 1024;
+const LANDING_HTML = fs.readFileSync(path.join(PUBLIC, "landing.html"), "utf8");
 
 let state = {
   comments: [],
@@ -213,8 +214,17 @@ const server = http.createServer((req, res) => {
     }
     if (u.pathname === "/api/upload" && req.method === "POST") return handleUpload(req, res);
     if (u.pathname === "/api/image" && req.method === "POST") return handleImageUpload(req, res);
-    // static
-    let p = u.pathname === "/" ? "/index.html" : u.pathname;
+    if (u.pathname === "/api/projects") {
+      res.writeHead(200, { "Content-Type": "application/json" });
+      return res.end(JSON.stringify({ projects: state.projects || [{ id: "default", name: "Default Project" }] }));
+    }
+    // Landing page at root
+    if (u.pathname === "/" || u.pathname === "/index.html") {
+      res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+      return res.end(LANDING_HTML);
+    }
+    // App at /app
+    let p = u.pathname === "/app" ? "/index.html" : u.pathname;
     const fp = path.normalize(path.join(PUBLIC, p));
     if (!fp.startsWith(PUBLIC)) { res.writeHead(403); return res.end("Forbidden"); }
     fs.readFile(fp, (err, buf) => {
