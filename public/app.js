@@ -106,12 +106,32 @@ function ensureMe() {
 }
 let me = ensureMe();
 
-/* Firebase Auth â€” Google sign-in */
+/* Firebase Auth — Google sign-in + login-first gate */
 function showAuthModal() {
   $("#authModal").classList.remove("hidden");
   setTimeout(() => $("#authNameInput").focus(), 50);
 }
 function hideAuthModal() { $("#authModal").classList.add("hidden"); }
+
+function unlockApp() {
+  const gate = $("#authGate");
+  if (gate) gate.classList.add("gone");
+}
+function lockApp() {
+  const gate = $("#authGate");
+  if (gate) gate.classList.remove("gone");
+}
+
+async function signInGoogle() {
+  if (!firebaseReady) { toast("Firebase not configured — add config to firebase-config.js", "err"); return; }
+  try {
+    await signInWithPopup(firebaseAuth, new GoogleAuthProvider());
+    hideAuthModal();
+    toast("Signed in");
+  } catch (e) {
+    if (e.code !== "auth/popup-closed-by-user") toast("Sign-in failed: " + e.message, "err");
+  }
+}
 
 if (firebaseReady) {
   onAuthStateChanged(firebaseAuth, (user) => {
@@ -121,21 +141,18 @@ if (firebaseReady) {
       me = { ...me, name: displayName, uid: user.uid, photoURL, email: user.email, isGoogle: true };
       store.me = me;
       renderMe();
+      unlockApp();
       if (wsReady) sendRaw({ type: "hello", id: me.id, name: me.name, hue: me.hue, photoURL });
+    } else {
+      lockApp();
     }
   });
+} else {
+  unlockApp(); // no firebase → app open
 }
 
-$("#btnGoogleSignIn").addEventListener("click", async () => {
-  if (!firebaseReady) { toast("Firebase not configured â€” add config to firebase-config.js", "err"); return; }
-  try {
-    await signInWithPopup(firebaseAuth, new GoogleAuthProvider());
-    hideAuthModal();
-    toast("Signed in");
-  } catch (e) {
-    if (e.code !== "auth/popup-closed-by-user") toast("Sign-in failed: " + e.message, "err");
-  }
-});
+$("#gateGoogleBtn").addEventListener("click", signInGoogle);
+$("#btnGoogleSignIn").addEventListener("click", signInGoogle);
 $("#authGuestBtn").addEventListener("click", () => {
   const name = $("#authNameInput").value.trim();
   if (!name) { toast("Enter a name", "err"); return; }
@@ -145,6 +162,10 @@ $("#authGuestBtn").addEventListener("click", () => {
   hideAuthModal();
   if (wsReady) sendRaw({ type: "hello", id: me.id, name: me.name, hue: me.hue });
   toast("Welcome, " + me.name);
+});
+$("#gateGuestBtn").addEventListener("click", () => {
+  unlockApp();
+  if (me.name.startsWith("Guest ")) showAuthModal();
 });
 $("#authCancel").addEventListener("click", hideAuthModal);
 $("#authModal").addEventListener("click", (e) => { if (e.target.id === "authModal") hideAuthModal(); });
