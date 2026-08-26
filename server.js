@@ -375,15 +375,25 @@ const server = http.createServer((req, res) => {
     }
     if (u.pathname === "/api/ai/digest" && req.method === "POST") {
       let body = "";
-      req.on("data", c => { body += c; if (body.length > 8192) req.destroy(); });
+      req.on("data", c => { body += c; if (body.length > 20000) req.destroy(); });
       req.on("end", async () => {
         try {
           const j = JSON.parse(body || "{}");
-          const pid = j.projectId || "default";
-          if (!state.projects.some(p => p.id === pid)) { res.writeHead(404, { "Content-Type": "application/json" }); return res.end(JSON.stringify({ error: "Project not found" })); }
-          const out = await aiDigest(projData(pid));
+          let commentsText = typeof j.commentsText === "string" ? j.commentsText.slice(0, 6000) : "";
+          if (!commentsText) {
+            // fallback: build from local project state (works on disk-backed hosts)
+            const pid = j.projectId || "default";
+            const out0 = await aiDigest(projData(pid));
+            res.writeHead(200, { "Content-Type": "application/json" });
+            return res.end(JSON.stringify(out0));
+          }
+          if (!commentsText.trim()) { res.writeHead(200, { "Content-Type": "application/json" }); return res.end(JSON.stringify({ empty: true })); }
+          const out = await chat([
+            { role: "system", content: "You are a project manager for event stand design reviews. Summarize the team's open feedback into a crisp digest for a client call. Reply in this exact markdown-free structure:\nBLOCKERS: <max 3 bullet lines, or 'None'>\nTHEMES: <max 3 short bullets>\nNEXT ACTIONS: <max 4 imperative bullets>. Be concrete, reference authors sparingly, no preamble." },
+            { role: "user", content: "Open comments:\n" + commentsText },
+          ], 400);
           res.writeHead(200, { "Content-Type": "application/json" });
-          res.end(JSON.stringify(out));
+          res.end(JSON.stringify({ empty: false, digest: out, count: j.count || 0 }));
         } catch (e) {
           res.writeHead(e.code === "no-key" ? 501 : 502, { "Content-Type": "application/json" });
           res.end(JSON.stringify({ error: e.message }));

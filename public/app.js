@@ -5,7 +5,11 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { initializeApp } from "firebase/app";
 import { getAuth, signInWithPopup, GoogleAuthProvider, onAuthStateChanged, signOut } from "firebase/auth";
-import { getStorage, ref as storageRef, uploadBytes, getDownloadURL } from "firebase/storage";
+import { getStorage, ref as storageRef, uploadBytes, uploadBytesResumable, getDownloadURL } from "firebase/storage";
+import {
+  getFirestore, collection, doc, onSnapshot, setDoc, addDoc, updateDoc, deleteDoc,
+  arrayUnion, serverTimestamp,
+} from "firebase/firestore";
 import { firebaseConfig } from "./firebase-config.js";
 
 /* ------------------------------- helpers ------------------------------- */
@@ -90,6 +94,114 @@ try {
     firebaseReady = true;
   }
 } catch (e) { console.warn("[firebase] init failed:", e.message); }
+
+/* ------------------------------- Firestore realtime layer ------------------------------- */
+const fdb = firebaseReady ? getFirestore(firebaseApp) : null;
+const fbSync = { on: false, unsubs: [], projectId: null };
+
+function metaRef(pid) { return doc(fdb, "projects", pid, "meta", "main"); }
+function commentsCol(pid) { return collection(fdb, "projects", pid, "comments"); }
+
+async function ensureProject(pid, name, createdBy) {
+  if (!fdb) return;
+  try { await setDoc(doc(fdb, "projects", pid), { name: name || "Default Project", createdAt: Date.now(), createdBy: createdBy || "Standio" }, { merge: true }); }
+  catch (e) { console.warn("[fs] ensureProject:", e.message); }
+}
+
+function stopFbSync() {
+  fbSync.unsubs.forEach(u => { try { u(); } catch {} });
+  fbSync.unsubs = [];
+  fbSync.on = false;
+}
+
+function startFbSync(pid) {
+  if (!fdb) return;
+  stopFbSync();
+  fbSync.on = true;
+  fbSync.projectId = pid;
+  currentProjectId = pid;
+
+  // projects list
+  fbSync.unsubs.push(onSnapshot(collection(fdb, "projects"), (snap) => {
+    const list = [];
+    snap.forEach(d => list.push({ id: d.id, ...d.data() }));
+    list.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+    if (list.length) {
+      projectsList = list;
+      const cur = list.find(p => p.id === currentProjectId);
+      const chip = $("#projectChipName");
+      if (chip && cur) chip.textContent = cur.name;
+      if (!list.some(p => p.id === currentProjectId)) {
+        location.href = "/app?p=" + encodeURIComponent(list[0].id);
+      }
+    }
+  }, err => console.warn("[fs] projects:", err.message)));
+
+  // meta — approvals / workflow / models / activeModel
+  fbSync.unsubs.push(onSnapshot(metaRef(pid), (snap) => {
+    const d = snap.data() || {};
+    state.approvals = d.approvals || {};
+    state.workflow = d.workflow || { stage: "draft", history: [] };
+    state.models = d.models || [{ id: "default", name: "event_stand.glb", url: "/models/event_stand.glb" }];
+    const prevUrl = state.activeModel ? state.activeModel.url : null;
+    state.activeModel = d.activeModel || state.models[state.models.length - 1];
+    renderApprovals();
+    renderVersions?.();
+    if ($("#versionsModal") && !$("#versionsModal").classList.contains("hidden")) renderVersions();
+    if (state.activeModel && state.activeModel.url !== loadedModelUrl) {
+      $("#aiResults").innerHTML = "";
+      loadModel(state.activeModel.url, state.activeModel.name);
+    }
+    void prevUrl;
+  }, err => console.warn("[fs] meta:", err.message)));
+
+  // comments ordered by ts
+  fbSync.unsubs.push(onSnapshot(commentsCol(pid), (snap) => {
+    const arr = [];
+    snap.forEach(d => arr.push(d.data()));
+    arr.sort((a, b) => (a.ts || 0) - (b.ts || 0));
+    state.comments = arr;
+    renderComments();
+  }, err => console.warn("[fs] comments:", err.message)));
+}
+
+/* route legacy send() messages to Firestore when the FB backend is active */
+function fbHandle(m) {
+  const pid = fbSync.projectId; 
+  if (!pid) return;
+  (async () => {
+    try {
+      if (m.type === "comment:add") {
+        const c = m.comment;
+        await setDoc(doc(fdb, "projects", pid, "comments", c.id), JSON.parse(JSON.stringify(c)));
+      } else if (m.type === "comment:update") {
+        const patch = {};
+        if ("status" in m.patch) { patch.status = m.patch.status; patch.resolved = m.patch.status !== "open"; }
+        if ("resolved" in m.patch) { patch.resolved = !!m.patch.resolved; patch.status = m.patch.resolved ? "resolved" : "open"; }
+        if ("assignedTo" in m.patch) patch.assignedTo = m.patch.assignedTo || null;
+        if ("severity" in m.patch) patch.severity = m.patch.severity || null;
+        if (Object.keys(patch).length) await updateDoc(doc(fdb, "projects", pid, "comments", m.id), patch);
+      } else if (m.type === "comment:reply") {
+        const r = { id: uid(), author: me.name, authorHue: me.hue, text: String(m.reply.text).slice(0, 1000), ts: Date.now() };
+        await updateDoc(doc(fdb, "projects", pid, "comments", m.id), { replies: arrayUnion(r) });
+      } else if (m.type === "comment:delete") {
+        await deleteDoc(doc(fdb, "projects", pid, "comments", m.id));
+      } else if (m.type === "approval:set") {
+        if (m.status == null) await updateDoc(metaRef(pid), { [`approvals.${me.id}`]: null });
+        else await updateDoc(metaRef(pid), { [`approvals.${me.id}`]: { name: me.name, hue: me.hue, status: m.status, note: String(m.note || "").slice(0, 500), ts: Date.now() } });
+      } else if (m.type === "workflow:set-stage") {
+        const stages = ["draft","internal","client","venue","fabrication"];
+        if (!stages.includes(m.stage)) return;
+        const entry = { from: state.workflow?.stage || "draft", to: m.stage, by: me.name, ts: Date.now() };
+        const hist = [...(state.workflow?.history || []), entry].slice(-50);
+        await updateDoc(metaRef(pid), { workflow: { stage: m.stage, history: hist } });
+      } else if (m.type === "model:set-active") {
+        const t = state.models.find(x => x.id === m.id);
+        if (t) await updateDoc(metaRef(pid), { activeModel: t });
+      }
+    } catch (e) { toast("Sync failed: " + e.message, "err"); console.warn("[fbHandle]", e); }
+  })();
+}
 
 /* ------------------------------- identity ------------------------------- */
 const store = {
@@ -256,20 +368,29 @@ function renderProjects() {
 $("#projectCreateBtn").addEventListener("click", async () => {
   const name = $("#projectNameInput").value.trim();
   if (!name) return;
+  const btn = $("#projectCreateBtn");
+  btn.disabled = true;
   try {
-    const btn = $("#projectCreateBtn");
-    btn.disabled = true;
-    const res = await fetch("/api/projects", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name: name.slice(0, 60), createdBy: me.name }),
-    });
-    const j = await res.json();
-    if (j.project) {
+    if (fdb) {
+      const pid = "prj_" + Math.random().toString(16).slice(2, 12);
+      await setDoc(doc(fdb, "projects", pid), { name: name.slice(0, 60), createdAt: Date.now(), createdBy: me.name });
+      await setDoc(metaRef(pid), { approvals: {}, workflow: { stage: "draft", history: [] } }, { merge: true });
       $("#projectNameInput").value = "";
-      toast("Project created: " + j.project.name);
-      location.href = "/app?p=" + encodeURIComponent(j.project.id);
-    } else toast(j.error || "Create failed", "err");
+      toast("Project created: " + name);
+      location.href = "/app?p=" + encodeURIComponent(pid);
+    } else {
+      const res = await fetch("/api/projects", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: name.slice(0, 60), createdBy: me.name }),
+      });
+      const j = await res.json();
+      if (j.project) {
+        $("#projectNameInput").value = "";
+        toast("Project created: " + j.project.name);
+        location.href = "/app?p=" + encodeURIComponent(j.project.id);
+      } else toast(j.error || "Create failed", "err");
+    }
   } catch (e) { toast("Create failed: " + e.message, "err"); }
 });
 ["projectModal"].forEach(id => {
@@ -304,12 +425,9 @@ $("#umProjects").addEventListener("click", () => {
 });
 $("#umSignout").addEventListener("click", async () => {
   toggleUserMenu(false);
-  if (firebaseReady && firebaseAuth?.currentUser) {
-    try { await signOut(firebaseAuth); } catch (_) {}
-  }
+  try { if (firebaseReady && firebaseAuth?.currentUser) await signOut(firebaseAuth); } catch (_) {}
   localStorage.removeItem("standio:me");
-  lockApp();
-  toast("Signed out");
+  location.href = "/";
 });
 
 /* ------------------------------- AI — digest + smart triage ------------------------------- */
@@ -320,10 +438,15 @@ $("#btnDigest").addEventListener("click", async () => {
   card.classList.remove("hidden");
   card.innerHTML = '<div class="digest-loading"><i></i><i></i><i></i></div>';
   try {
+    // send rendered open comments in the body — keeps the server proxy stateless
+    const open = state.comments.filter(c => c.status !== "resolved" && c.status !== "verified");
+    const text = open.map(c =>
+      `- [${c.severity || "none"}|${c.type}] ${c.author}${c.assignedTo ? " → @" + c.assignedTo : ""}: ${String(c.text).replace(/\s+/g, " ").slice(0, 300)}`
+    ).join("\n").slice(0, 6000);
     const res = await fetch("/api/ai/digest", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ projectId: currentProjectId }),
+      body: JSON.stringify({ projectId: currentProjectId, commentsText: text, count: open.length }),
     });
     const j = await res.json();
     if (!res.ok) {
@@ -404,7 +527,7 @@ renderer.toneMappingExposure = 1.0;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 
 const scene = new THREE.Scene();
-scene.fog = new THREE.Fog(0xf7f6f4, 12, 26);
+scene.fog = new THREE.Fog(0xf7f7f8, 12, 26);
 
 const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 100);
 camera.position.set(5.4, 3.0, 6.2);
@@ -426,10 +549,10 @@ controls.addEventListener("change", ()=>{
   const now = Date.now();
   if (now - _lastCamSend < 180) return;
   _lastCamSend = now;
-  if (wsReady) sendRaw({ type: "presence:camera", pos: [camera.position.x,camera.position.y,camera.position.z], target: [controls.target.x,controls.target.y,controls.target.z], fov: camera.fov });
+  if (!fbSync.on && wsReady) sendRaw({ type: "presence:camera", pos: [camera.position.x,camera.position.y,camera.position.z], target: [controls.target.x,controls.target.y,controls.target.z], fov: camera.fov });
 });
 
-const hemi = new THREE.HemisphereLight(0xfffdf9, 0xeceae7, 0.5);
+const hemi = new THREE.HemisphereLight(0xffffff, 0xefeff2, 0.5);
 scene.add(hemi);
 const key = new THREE.DirectionalLight(0xffffff, 1.15);
 key.position.set(5, 8, 4);
@@ -454,7 +577,7 @@ groundShadow.position.y = 0.002;
 groundShadow.receiveShadow = true;
 scene.add(groundShadow);
 
-const grid = new THREE.GridHelper(12, 12, 0xd6d3cf, 0xebe9e6);
+const grid = new THREE.GridHelper(12, 12, 0xd9d9e0, 0xececf1);
 grid.position.y = 0.001;
 grid.material.transparent = true;
 grid.material.opacity = 0.55;
@@ -1021,7 +1144,10 @@ let ws = null, wsReady = false;
 const outbox = [];
 
 function sendRaw(o) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); }
-function send(o) { if (wsReady) sendRaw(o); else outbox.push(o); }
+function send(o) {
+  if (fbSync.on) return fbHandle(o);
+  if (wsReady) sendRaw(o); else outbox.push(o);
+}
 
 function connect() {
   const proto = location.protocol === "https:" ? "wss" : "ws";
@@ -1484,7 +1610,44 @@ async function uploadGLB(file) {
   }
 }
 
-async function postUpload(buf, fileName) {
+function postUpload(buf, fileName) {
+  if (!firebaseReady || !firebaseStorage) return postUploadServer(buf, fileName);
+  return new Promise((resolve, reject) => {
+    const name = "models/" + currentProjectId + "/" + Date.now() + "-" + String(fileName || "model.glb").replace(/[^a-zA-Z0-9._-]/g, "").slice(-60);
+    const task = uploadBytesResumable(storageRef(firebaseStorage, name), buf, { contentType: "model/gltf-binary" });
+    const t = toast("Uploading 0%", "info");
+    const tEl = $("#toasts").lastElementChild;
+    task.on("state_changed",
+      (snap) => { if (tEl) tEl.textContent = "Uploading " + Math.round((snap.bytesTransferred / snap.totalBytes) * 100) + "%"; },
+      async (err) => {
+        t.remove();
+        console.warn("[fb] glb upload:", err.message);
+        try { resolve(await postUploadServer(buf, fileName)); } catch (e2) { reject(e2); }
+      },
+      async () => {
+        t.remove();
+        try {
+          const url = await getDownloadURL(task.snapshot.ref);
+          const entry = {
+            id: "m" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+            name: fileName || "model.glb", url, ts: Date.now(),
+            addedBy: me.name, bytes: buf.byteLength || buf.length || 0,
+          };
+          await updateDoc(metaRef(currentProjectId), {
+            models: arrayUnion(entry),
+            activeModel: entry,
+          }).catch(async () => {
+            // meta doc may not exist yet
+            await setDoc(metaRef(currentProjectId), { models: [entry], activeModel: entry, approvals: {}, workflow: { stage: "draft", history: [] } }, { merge: true });
+          });
+          toast("Model uploaded ✓");
+          resolve(url);
+        } catch (e) { reject(e); }
+      }
+    );
+  });
+}
+async function postUploadServer(buf, fileName) {
   const res = await fetch("/api/upload", {
     method: "POST",
     headers: { "Content-Type": "model/gltf-binary", "X-File-Name": fileName || "model.glb", "X-Added-By": me.name, "X-Project-Id": currentProjectId },
@@ -1870,6 +2033,21 @@ tick();
 /* ------------------------------- boot ------------------------------- */
 fetchProjects();
 renderAll();
-connect();
+if (firebaseReady) {
+  // Firebase backend — ensure default project exists, then sync
+  (async () => {
+    let pid = currentProjectId;
+    try {
+      const res = await fetch("/api/projects");
+      const j = await res.json();
+      if (Array.isArray(j.projects) && j.projects.length && !j.projects.some(p => p.id === pid)) pid = j.projects[0].id;
+    } catch {}
+    await ensureProject(pid, (projectsList.find(p => p.id === pid) || {}).name || "Default Project", me.name);
+    startFbSync(pid);
+    unlockApp();
+  })();
+} else {
+  connect();
+}
 loadModel(state.activeModel.url, state.activeModel.name);
 setInterval(() => { renderComments(); renderApprovals(); }, 60000); // refresh relative times
