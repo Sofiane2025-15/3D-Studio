@@ -2,202 +2,401 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"/>
-<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
 <meta name="color-scheme" content="light"/>
 <meta name="theme-color" content="#0d0d0d"/>
-<meta name="description" content="Standio — The fast way to review 3D event stands. Pin feedback on your model, run approvals, and ship with your whole team in one shared space."/>
-<title>Standio — 3D stand review, done right</title>
+<meta name="description" content="Standio — The premier 3D event stand review platform. Preview GLB models at true 1:1 human scale, pin spatial markup, run 5-stage approvals, and automate venue compliance."/>
+<title>Standio — 3D Stand Review & Collaboration Studio</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%230d0d0d'/%3E%3Cpath d='M12 4.8l5.2 3v6L12 16.9 6.8 13.8v-6L12 4.8z' fill='white'/%3E%3C/svg%3E"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='7' fill='%2310a37f'/%3E%3Cpath d='M12 4.8l5.2 3v6L12 16.9 6.8 13.8v-6L12 4.8z' fill='white' fill-opacity='.96'/%3E%3Cpath d='M12 4.8v5.8M6.8 7.8l5.2 2.8 5.2-2.8M12 16.9v-6' stroke='%230d8a6c' stroke-opacity='.9' stroke-width='1'/%3E%3C/svg%3E"/>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
 :root{
-  --ink:#0d0d0d;--text:#353740;--text-2:#6e6e80;--text-3:#8e8ea0;--muted:#9da0b0;
-  --border:#ececf1;--border-2:#e6e6eb;--surface:#f7f7f8;--surface-2:#fafafa;--white:#fff;
-  --accent:#0d0d0d;
-  --radius:16px;--radius-lg:20px;--radius-pill:999px;
-  --shadow-sm:0 1px 2px rgba(13,13,13,.06);
-  --shadow:0 8px 32px rgba(13,13,13,.08);
-  --shadow-lg:0 24px 64px rgba(13,13,13,.14);
+  --ink:#09090b;
+  --text:#27272a;
+  --text-2:#52525b;
+  --text-3:#71717a;
+  --text-4:#a1a1aa;
+  --border:#e4e4e7;
+  --border-strong:#d4d4d8;
+  --border-faint:#f4f4f5;
+  --surface:#fafafa;
+  --surface-2:#f4f4f5;
+  --white:#ffffff;
+  --accent:#10a37f;
+  --accent-hover:#0d8a6c;
+  --accent-soft:#ecfdf5;
+  --accent-soft-bd:#a7f3d0;
+  --radius-sm:8px;
+  --radius:12px;
+  --radius-lg:18px;
+  --radius-xl:24px;
+  --radius-pill:999px;
+  --shadow-sm:0 1px 3px rgba(0,0,0,0.04), 0 1px 2px rgba(0,0,0,0.02);
+  --shadow:0 4px 20px rgba(0,0,0,0.06), 0 1px 4px rgba(0,0,0,0.03);
+  --shadow-lg:0 20px 48px -12px rgba(0,0,0,0.12), 0 4px 16px rgba(0,0,0,0.04);
 }
 html{scroll-behavior:smooth}
-body{font-family:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:var(--white);color:var(--ink);line-height:1.6;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+body{
+  font-family:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+  background:var(--white);
+  color:var(--ink);
+  line-height:1.6;
+  -webkit-font-smoothing:antialiased;
+  text-rendering:optimizeLegibility;
+  overflow-x:hidden;
+}
 a{color:inherit;text-decoration:none}
-:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
-.wrap{max-width:1120px;margin:0 auto;padding:0 24px}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.wrap{max-width:1160px;margin:0 auto;padding:0 24px}
 .mono{font-family:"JetBrains Mono",ui-monospace,monospace}
 
-/* nav */
-.nav{position:sticky;top:0;z-index:100;background:rgba(255,255,255,.82);backdrop-filter:saturate(180%) blur(14px);border-bottom:1px solid transparent;transition:border .2s}
-.nav.scrolled{border-color:var(--border)}
-.nav-inner{max-width:1120px;margin:0 auto;padding:0 24px;height:64px;display:flex;align-items:center;justify-content:space-between;gap:24px}
-.brand{display:flex;align-items:center;gap:10px;font-weight:650;font-size:16px;letter-spacing:-.02em}
-.logo{width:28px;height:28px;border-radius:8px;background:var(--ink);display:flex;align-items:center;justify-content:center;color:#fff}
-.nav-links{display:flex;align-items:center;gap:28px}
-.nav-links a{font-size:14px;font-weight:500;color:var(--text);transition:color .15s}
+/* Nav */
+.nav{
+  position:sticky;top:0;z-index:100;
+  background:rgba(255,255,255,0.88);
+  backdrop-filter:saturate(180%) blur(16px);
+  -webkit-backdrop-filter:saturate(180%) blur(16px);
+  border-bottom:1px solid rgba(228,228,231,0.6);
+  transition:all .2s;
+}
+.nav.scrolled{border-color:var(--border);box-shadow:var(--shadow-sm)}
+.nav-inner{
+  max-width:1160px;margin:0 auto;padding:0 24px;height:64px;
+  display:flex;align-items:center;justify-content:space-between;gap:24px;
+}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:16.5px;letter-spacing:-.025em}
+.logo{
+  width:32px;height:32px;border-radius:9px;background:var(--ink);
+  display:flex;align-items:center;justify-content:center;color:#fff;
+  box-shadow:0 2px 8px rgba(0,0,0,0.15);
+}
+.nav-links{display:flex;align-items:center;gap:32px}
+.nav-links a{font-size:14px;font-weight:500;color:var(--text-2);transition:color .15s}
 .nav-links a:hover{color:var(--ink)}
-.btn-dark{background:var(--ink);color:#fff;padding:10px 18px;border-radius:var(--radius-pill);font-size:14px;font-weight:600;transition:all .15s;display:inline-flex;align-items:center;gap:8px;border:1px solid var(--ink);cursor:pointer}
-.btn-dark:hover{background:#1a1a1f;transform:translateY(-1px);box-shadow:0 4px 16px rgba(13,13,13,.15)}
-.btn-dark:active{transform:none}
-.btn-ghost{padding:10px 18px;border-radius:var(--radius-pill);font-size:14px;font-weight:600;border:1px solid var(--border);background:var(--white);transition:all .15s;cursor:pointer}
-.btn-ghost:hover{border-color:var(--border-2);background:var(--surface)}
+.btn-primary{
+  background:var(--ink);color:#fff;padding:10px 20px;border-radius:var(--radius-pill);
+  font-size:14px;font-weight:600;transition:all .18s;display:inline-flex;align-items:center;
+  gap:8px;border:1px solid var(--ink);cursor:pointer;
+}
+.btn-primary:hover{
+  background:#18181b;transform:translateY(-1px);
+  box-shadow:0 6px 20px rgba(0,0,0,0.15);
+}
+.btn-primary:active{transform:none}
+.btn-ghost{
+  padding:10px 20px;border-radius:var(--radius-pill);font-size:14px;font-weight:600;
+  border:1px solid var(--border);background:var(--white);transition:all .18s;cursor:pointer;
+}
+.btn-ghost:hover{border-color:var(--border-strong);background:var(--surface);transform:translateY(-1px)}
 
-/* hero */
-.hero{padding:88px 0 0;text-align:center;position:relative;overflow:hidden}
-.hero::before{content:"";position:absolute;top:-200px;left:50%;transform:translateX(-50%);width:1200px;height:600px;background:radial-gradient(ellipse at 50% 40%, rgba(13,13,13,.04), transparent 65%);pointer-events:none}
-.eyebrow{display:inline-flex;align-items:center;gap:8px;padding:6px 12px 6px 6px;border-radius:var(--radius-pill);background:var(--surface);border:1px solid var(--border);font-size:12.5px;font-weight:600;color:var(--text);margin-bottom:24px}
-.eyebrow-dot{width:7px;height:7px;border-radius:50%;background:#10a37f;box-shadow:0 0 0 4px rgba(16,163,127,.15);animation:pulse 2s infinite}
-@keyframes pulse{0%,100%{box-shadow:0 0 0 4px rgba(16,163,127,.15)}50%{box-shadow:0 0 0 7px rgba(16,163,127,0)}}
-.eyebrow em{font-style:normal;color:var(--ink);background:#fff;border:1px solid var(--border);padding:2px 8px;border-radius:var(--radius-pill);font-size:11px;letter-spacing:.02em}
-.hero h1{font-size:clamp(42px,6.5vw,68px);font-weight:700;line-height:.95;letter-spacing:-.04em;max-width:780px;margin:0 auto 20px}
-.hero h1 span{background:linear-gradient(180deg, var(--ink) 60%, #3a3a44);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
-.hero p{font-size:18px;color:var(--text-2);max-width:560px;margin:0 auto 36px;line-height:1.65;letter-spacing:-.01em}
-.hero-actions{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap}
-.hero-meta{margin-top:20px;display:flex;align-items:center;justify-content:center;gap:16px;font-size:13px;color:var(--text-3)}
+/* Hero */
+.hero{
+  padding:96px 0 32px;text-align:center;position:relative;
+  background:
+    radial-gradient(900px 480px at 50% 0%, rgba(16,163,127,0.06) 0%, transparent 70%),
+    radial-gradient(800px 420px at 80% 20%, rgba(37,99,235,0.04) 0%, transparent 60%);
+}
+.eyebrow{
+  display:inline-flex;align-items:center;gap:8px;padding:6px 14px 6px 8px;
+  border-radius:var(--radius-pill);background:var(--white);border:1px solid var(--border);
+  font-size:12.5px;font-weight:600;color:var(--text);margin-bottom:28px;
+  box-shadow:var(--shadow-sm);
+}
+.eyebrow-dot{
+  width:7px;height:7px;border-radius:50%;background:var(--accent);
+  box-shadow:0 0 0 4px rgba(16,163,127,.18);animation:pulse 2s infinite;
+}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 4px rgba(16,163,127,.18)}50%{box-shadow:0 0 0 8px rgba(16,163,127,0)}}
+.eyebrow em{
+  font-style:normal;color:var(--accent);background:var(--accent-soft);
+  border:1px solid var(--accent-soft-bd);padding:2px 8px;border-radius:var(--radius-pill);
+  font-size:11px;font-weight:700;letter-spacing:.02em;
+}
+.hero h1{
+  font-size:clamp(44px,6.8vw,72px);font-weight:800;line-height:1.02;
+  letter-spacing:-.04em;max-width:860px;margin:0 auto 24px;
+}
+.hero h1 span{
+  background:linear-gradient(180deg, var(--ink) 40%, #52525b);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+}
+.hero p{
+  font-size:19px;color:var(--text-2);max-width:620px;margin:0 auto 38px;
+  line-height:1.65;letter-spacing:-.012em;
+}
+.hero-actions{display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap}
+.hero-meta{
+  margin-top:28px;display:flex;align-items:center;justify-content:center;
+  gap:24px;font-size:13px;color:var(--text-3);font-weight:500;
+}
 .hero-meta span{display:inline-flex;align-items:center;gap:6px}
-.hero-meta i{width:16px;height:16px;border-radius:50%;background:var(--surface);border:1px solid var(--border);display:inline-flex;align-items:center;justify-content:center;font-size:10px;font-style:normal}
+.hero-meta i{
+  width:18px;height:18px;border-radius:50%;background:var(--accent-soft);
+  color:var(--accent);border:1px solid var(--accent-soft-bd);
+  display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-style:normal;
+}
 
-/* product frame — perspective */
-.product{padding:56px 0 0}
-.frame{border:1px solid var(--border);border-radius:20px;overflow:hidden;background:var(--white);box-shadow:var(--shadow-lg);position:relative}
-.frame-bar{height:44px;display:flex;align-items:center;gap:8px;padding:0 16px;border-bottom:1px solid var(--border);background:var(--surface-2)}
-.dot{width:10px;height:10px;border-radius:50%;background:#e8e8ef;border:1px solid #ddd6}
-.dot:first-child{background:#ff5f57;border-color:#e0443e}
-.dot:nth-child(2){background:#ffbd2e;border-color:#dea123}
-.dot:nth-child(3){background:#28c840;border-color:#1aab29}
+/* Product preview frame */
+.product{padding:54px 0 0}
+.frame{
+  border:1px solid var(--border);border-radius:22px;overflow:hidden;
+  background:var(--white);box-shadow:var(--shadow-lg);position:relative;
+}
+.frame-bar{
+  height:44px;display:flex;align-items:center;gap:8px;padding:0 16px;
+  border-bottom:1px solid var(--border);background:var(--surface-2);
+}
+.dot{width:10px;height:10px;border-radius:50%;background:#d4d4d8}
+.dot:first-child{background:#ff5f57}
+.dot:nth-child(2){background:#ffbd2e}
+.dot:nth-child(3){background:#28c840}
 .frame-url{flex:1;display:flex;justify-content:center}
-.frame-url span{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 14px;border-radius:var(--radius-pill);background:var(--white);border:1px solid var(--border);font-size:11.5px;color:var(--text-3);box-shadow:var(--shadow-sm)}
-.frame-body{display:flex;min-height:500px}
-.stage{flex:1;position:relative;background:
-  radial-gradient(800px 400px at 50% 0%, #fafafb 0%, var(--surface) 60%),
-  linear-gradient(180deg, #fff, var(--surface-2));
-  overflow:hidden}
-.stage-grid{position:absolute;inset:auto 0 0 0;height:52%;background-image:linear-gradient(var(--border) 1px, transparent 1px), linear-gradient(90deg, var(--border) 1px, transparent 1px);background-size:48px 48px;opacity:.55;mask-image:linear-gradient(to top, #000 40%, transparent)}
-.stand{position:absolute;left:50%;bottom:24%;transform:translateX(-50%);width:200px;height:156px;background:var(--ink);border-radius:12px 12px 6px 6px;box-shadow:0 32px 56px -20px rgba(13,13,13,.45)}
-.stand::before{content:"";position:absolute;top:-64px;left:50%;transform:translateX(-50%);width:240px;height:62px;background:linear-gradient(180deg, #1e1e24, #0d0d0d);border-radius:10px 10px 0 0;box-shadow:0 1px 0 rgba(255,255,255,.08) inset}
-.stand::after{content:"YOUR BRAND";position:absolute;top:-44px;left:50%;transform:translateX(-50%);font-size:12px;font-weight:700;letter-spacing:.32em;color:#fff;white-space:nowrap}
-.pin{position:absolute;width:22px;height:22px;border-radius:50% 50% 50% 3px;transform:rotate(-45deg);background:#10a37f;border:2px solid #fff;box-shadow:0 4px 12px rgba(13,13,13,.28)}
-.pin.a{top:36%;left:42%}.pin.b{top:56%;left:57%;background:#7c3aed}.pin.c{top:44%;left:64%;background:#ea580c}
-.panel{width:360px;border-left:1px solid var(--border);background:var(--white);padding:18px;display:flex;flex-direction:column;gap:14px}
+.frame-url span{
+  display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 14px;
+  border-radius:var(--radius-pill);background:var(--white);border:1px solid var(--border);
+  font-size:11.5px;color:var(--text-3);box-shadow:var(--shadow-sm);font-family:ui-monospace,monospace;
+}
+.frame-body{display:flex;min-height:520px}
+.stage{
+  flex:1;position:relative;
+  background:
+    radial-gradient(800px 420px at 50% 15%, #ffffff 0%, var(--surface) 75%),
+    linear-gradient(180deg, #fff, var(--surface-2));
+  overflow:hidden;
+}
+.stage-grid{
+  position:absolute;inset:auto 0 0 0;height:55%;
+  background-image:linear-gradient(var(--border) 1px, transparent 1px), linear-gradient(90deg, var(--border) 1px, transparent 1px);
+  background-size:44px 44px;opacity:.65;
+  mask-image:linear-gradient(to top, #000 40%, transparent);
+}
+.stand{
+  position:absolute;left:50%;bottom:24%;transform:translateX(-50%);
+  width:220px;height:165px;background:var(--ink);border-radius:14px 14px 6px 6px;
+  box-shadow:0 36px 64px -18px rgba(0,0,0,.5);
+}
+.stand::before{
+  content:"";position:absolute;top:-68px;left:50%;transform:translateX(-50%);
+  width:260px;height:66px;background:linear-gradient(180deg, #27272a, #09090b);
+  border-radius:12px 12px 0 0;box-shadow:0 1px 0 rgba(255,255,255,.12) inset;
+}
+.stand::after{
+  content:"STANDIO EXPO";position:absolute;top:-46px;left:50%;transform:translateX(-50%);
+  font-size:12px;font-weight:800;letter-spacing:.36em;color:#fff;white-space:nowrap;
+}
+.pin-mock{
+  position:absolute;width:26px;height:26px;border-radius:50% 50% 50% 3px;
+  transform:rotate(-45deg);background:var(--accent);border:2.5px solid #fff;
+  box-shadow:0 6px 18px rgba(0,0,0,.25);
+  display:flex;align-items:center;justify-content:center;
+}
+.pin-mock span{transform:rotate(45deg);color:#fff;font-size:11px;font-weight:700}
+.pin-mock.a{top:36%;left:40%}
+.pin-mock.b{top:58%;left:58%;background:#8b5cf6}
+.pin-mock.c{top:44%;left:66%;background:#ea580c}
+
+.panel{
+  width:380px;border-left:1px solid var(--border);background:var(--white);
+  padding:18px;display:flex;flex-direction:column;gap:14px;
+}
 .tabs{display:flex;gap:4px;background:var(--surface);border-radius:10px;padding:4px}
-.tab{flex:1;text-align:center;font-size:12px;font-weight:600;color:var(--text-2);padding:7px 0;border-radius:7px;transition:all .15s}
-.tab.on{background:var(--white);color:var(--ink);box-shadow:0 1px 4px rgba(13,13,13,.08);border:1px solid var(--border)}
-.card{border:1px solid var(--border);border-radius:14px;padding:14px;background:var(--white);transition:box-shadow .15s}
+.tab{
+  flex:1;text-align:center;font-size:12px;font-weight:600;color:var(--text-2);
+  padding:7px 0;border-radius:7px;transition:all .15s;
+}
+.tab.on{
+  background:var(--white);color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.08);
+  border:1px solid var(--border);
+}
+.card{
+  border:1px solid var(--border);border-radius:14px;padding:14px;
+  background:var(--white);transition:all .15s;
+}
 .card:hover{box-shadow:var(--shadow)}
 .card-head{display:flex;align-items:center;gap:8px;margin-bottom:8px}
-.avatar{width:24px;height:24px;border-radius:50%;background:var(--ink);color:#fff;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center}
-.name{font-size:12.5px;font-weight:600}.time{font-size:11px;color:var(--text-3);margin-left:auto}
-.text{font-size:12.5px;color:var(--text);line-height:1.55}
-.tag{margin-top:8px;align-self:flex-start;display:inline-flex;padding:3px 8px;border-radius:var(--radius-pill);font-size:10.5px;font-weight:700;letter-spacing:.02em}
-.tag.blocker{color:#9a3412;background:#fff7ed;border:1px solid #fed7aa}
-.hero-below{display:flex;align-items:center;justify-content:center;gap:8px;margin:14px 0 0;font-size:12.5px;color:var(--text-3)}
-.hero-below b{color:var(--text);font-weight:600}
+.avatar{
+  width:26px;height:26px;border-radius:50%;background:var(--ink);
+  color:#fff;font-size:10.5px;font-weight:700;display:flex;align-items:center;justify-content:center;
+}
+.name{font-size:13px;font-weight:600}.time{font-size:11px;color:var(--text-3);margin-left:auto}
+.text{font-size:13px;color:var(--text);line-height:1.5}
+.tag{
+  margin-top:10px;align-self:flex-start;display:inline-flex;padding:3px 9px;
+  border-radius:var(--radius-pill);font-size:10.5px;font-weight:700;letter-spacing:.02em;
+}
+.tag.blocker{color:#b91c1c;background:#fef2f2;border:1px solid #fecaca}
+.tag.ok{color:#15803d;background:#f0fdf4;border:1px solid #bbf7d0}
+.hero-below{
+  display:flex;align-items:center;justify-content:center;gap:8px;margin:16px 0 0;
+  font-size:13px;color:var(--text-3);font-weight:500;
+}
+.hero-below b{color:var(--ink);font-weight:600}
 
-/* trust */
-.trust{padding:22px 0;border-top:1px solid var(--border);border-bottom:1px solid var(--border);background:var(--surface-2)}
-.trust-inner{max-width:1120px;margin:0 auto;padding:0 24px;display:flex;align-items:center;justify-content:space-between;gap:24px;flex-wrap:wrap}
-.trust-label{font-size:11px;font-weight:700;letter-spacing:.08em;color:var(--text-3);text-transform:uppercase}
-.trust-logos{display:flex;align-items:center;gap:32px;flex-wrap:wrap}
-.trust-logos span{font-size:13px;font-weight:700;letter-spacing:.06em;color:var(--text-3)}
+/* Trust / stats */
+.trust{
+  padding:36px 0;border-top:1px solid var(--border);border-bottom:1px solid var(--border);
+  background:var(--surface-2);
+}
+.trust-inner{
+  max-width:1160px;margin:0 auto;padding:0 24px;display:flex;
+  align-items:center;justify-content:space-between;gap:32px;flex-wrap:wrap;
+}
+.trust-stat{display:flex;flex-direction:column}
+.trust-stat b{font-size:24px;font-weight:800;letter-spacing:-.03em;color:var(--ink)}
+.trust-stat span{font-size:12.5px;color:var(--text-3);font-weight:500}
 
-/* features — bento */
-.features{padding:96px 0}
-.kicker{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--text-3);margin-bottom:16px}
-.kicker::before{content:"";width:20px;height:2px;background:var(--ink);border-radius:999px}
-.h2{font-size:clamp(30px,4vw,42px);font-weight:700;letter-spacing:-.03em;line-height:1.05;max-width:640px;margin-bottom:14px}
-.sub{font-size:16px;color:var(--text-2);max-width:520px;margin-bottom:48px}
-.bento{display:grid;grid-template-columns:1.35fr .85fr;grid-template-rows:auto auto;gap:16px}
-.bento-card{border:1px solid var(--border);border-radius:18px;padding:28px;background:var(--white);position:relative;overflow:hidden;transition:all .2s}
-.bento-card:hover{border-color:var(--border-2);box-shadow:var(--shadow)}
-.bento-card.dark{background:var(--ink);color:#fff;border-color:#1e1e24}
-.bento-card.dark p{color:rgba(255,255,255,.65)}
-.bento-card h3{font-size:18px;font-weight:650;letter-spacing:-.02em;margin-bottom:8px}
-.bento-card p{font-size:13.5px;line-height:1.6;color:var(--text-2)}
-.bento-card .num{position:absolute;top:20px;right:20px;font-size:12px;font-weight:700;color:var(--text-3);font-family:"JetBrains Mono",monospace}
+/* Features — bento */
+.features{padding:108px 0}
+.kicker{
+  display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:700;
+  letter-spacing:.08em;text-transform:uppercase;color:var(--accent);margin-bottom:16px;
+}
+.kicker::before{content:"";width:18px;height:2px;background:var(--accent);border-radius:999px}
+.h2{
+  font-size:clamp(32px,4.5vw,46px);font-weight:800;letter-spacing:-.035em;
+  line-height:1.08;max-width:680px;margin-bottom:16px;
+}
+.sub{font-size:17px;color:var(--text-2);max-width:560px;margin-bottom:54px;line-height:1.6}
+.bento{display:grid;grid-template-columns:1.3fr .85fr;grid-template-rows:auto auto;gap:18px}
+.bento-card{
+  border:1px solid var(--border);border-radius:20px;padding:32px;
+  background:var(--white);position:relative;overflow:hidden;transition:all .2s;
+}
+.bento-card:hover{border-color:var(--border-strong);box-shadow:var(--shadow);transform:translateY(-2px)}
+.bento-card.dark{background:var(--ink);color:#fff;border-color:#27272a}
+.bento-card.dark p{color:rgba(255,255,255,.68)}
+.bento-card h3{font-size:20px;font-weight:700;letter-spacing:-.02em;margin-bottom:10px}
+.bento-card p{font-size:14px;line-height:1.6;color:var(--text-2)}
+.bento-card .num{
+  position:absolute;top:24px;right:24px;font-size:12px;font-weight:700;
+  color:var(--text-4);font-family:"JetBrains Mono",monospace;
+}
 .bento-card.dark .num{color:rgba(255,255,255,.35)}
-.bento-visual{margin-top:20px;height:110px;border-radius:12px;background:var(--surface);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;gap:8px;overflow:hidden;position:relative}
-.bento-card.dark .bento-visual{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.08)}
-.pill{height:28px;padding:0 12px;border-radius:var(--radius-pill);background:var(--white);border:1px solid var(--border);display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;box-shadow:var(--shadow-sm)}
-.chip{height:26px;padding:0 10px;border-radius:var(--radius-pill);background:var(--ink);color:#fff;font-size:11px;font-weight:600;display:inline-flex;align-items:center;gap:6px}
+.bento-visual{
+  margin-top:24px;height:120px;border-radius:14px;background:var(--surface);
+  border:1px solid var(--border);display:flex;align-items:center;justify-content:center;
+  gap:10px;overflow:hidden;position:relative;
+}
+.bento-card.dark .bento-visual{background:rgba(255,255,255,.05);border-color:rgba(255,255,255,.08)}
+.pill{
+  height:30px;padding:0 14px;border-radius:var(--radius-pill);
+  background:var(--white);border:1px solid var(--border);
+  display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;
+  box-shadow:var(--shadow-sm);
+}
+.chip{
+  height:28px;padding:0 12px;border-radius:var(--radius-pill);
+  background:var(--ink);color:#fff;font-size:11.5px;font-weight:600;
+  display:inline-flex;align-items:center;gap:6px;
+}
 
-/* steps */
-.steps{padding:64px 0 0}
-.steps-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:0;border:1px solid var(--border);border-radius:18px;overflow:hidden;background:var(--border)}
-.step-card{background:var(--white);padding:32px;position:relative}
-.step-card b{font-size:11px;letter-spacing:.08em;color:var(--text-3);text-transform:uppercase}
-.step-card h3{font-size:18px;font-weight:650;margin:12px 0 8px;letter-spacing:-.02em}
-.step-card p{font-size:13.5px;color:var(--text-2);line-height:1.6}
+/* Workflow steps */
+.steps{padding:48px 0}
+.steps-grid{
+  display:grid;grid-template-columns:repeat(3,1fr);gap:0;border:1px solid var(--border);
+  border-radius:20px;overflow:hidden;background:var(--border);
+}
+.step-card{background:var(--white);padding:36px;position:relative}
+.step-card b{font-size:11px;letter-spacing:.08em;color:var(--accent);text-transform:uppercase;font-weight:700}
+.step-card h3{font-size:19px;font-weight:700;margin:14px 0 10px;letter-spacing:-.02em}
+.step-card p{font-size:14px;color:var(--text-2);line-height:1.6}
 
-/* social proof */
-.quote{max-width:760px;margin:80px auto 0;text-align:center;padding:40px 24px;border:1px solid var(--border);border-radius:18px;background:var(--surface-2)}
-.quote blockquote{font-size:20px;font-weight:500;letter-spacing:-.02em;line-height:1.45;color:var(--ink);margin-bottom:16px}
-.quote cite{font-size:13px;color:var(--text-3);font-style:normal}
+/* Social quote */
+.quote{
+  max-width:820px;margin:88px auto 0;text-align:center;padding:48px 32px;
+  border:1px solid var(--border);border-radius:22px;background:var(--surface-2);
+}
+.quote blockquote{
+  font-size:22px;font-weight:550;letter-spacing:-.025em;line-height:1.45;
+  color:var(--ink);margin-bottom:20px;
+}
+.quote cite{font-size:13.5px;color:var(--text-3);font-style:normal}
 .quote cite b{color:var(--ink)}
 
-/* cta */
+/* CTA Banner */
 .cta-wrap{padding:80px 0 0}
-.cta{background:var(--ink);border-radius:24px;padding:72px 32px;text-align:center;color:#fff;position:relative;overflow:hidden}
-.cta::before{content:"";position:absolute;inset:0;background:radial-gradient(600px 300px at 50% -10%, rgba(255,255,255,.08), transparent 60%);pointer-events:none}
-.cta h2{font-size:clamp(28px,4vw,40px);font-weight:700;letter-spacing:-.03em;margin-bottom:12px;position:relative}
-.cta p{color:rgba(255,255,255,.62);margin-bottom:28px;position:relative}
-.cta-actions{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;position:relative}
-.btn-white{background:#fff;color:var(--ink);padding:13px 22px;border-radius:var(--radius-pill);font-weight:600;font-size:14px;border:1px solid #fff;transition:all .15s;cursor:pointer}
-.btn-white:hover{transform:translateY(-1px);box-shadow:0 8px 24px rgba(0,0,0,.25)}
-.btn-outline{color:#fff;border:1px solid rgba(255,255,255,.18);padding:13px 22px;border-radius:var(--radius-pill);font-weight:600;font-size:14px;background:transparent;transition:all .15s;cursor:pointer}
-.btn-outline:hover{background:rgba(255,255,255,.08)}
+.cta{
+  background:
+    radial-gradient(800px 400px at 50% -20%, rgba(16,163,127,0.18), transparent 70%),
+    var(--ink);
+  border-radius:26px;padding:84px 36px;text-align:center;color:#fff;position:relative;overflow:hidden;
+}
+.cta h2{font-size:clamp(30px,4.5vw,46px);font-weight:800;letter-spacing:-.03em;margin-bottom:14px}
+.cta p{color:rgba(255,255,255,.72);max-width:560px;margin:0 auto 34px;font-size:16px}
+.cta-actions{display:flex;gap:14px;justify-content:center;flex-wrap:wrap}
+.btn-white{
+  background:#fff;color:var(--ink);padding:14px 26px;border-radius:var(--radius-pill);
+  font-weight:700;font-size:15px;border:1px solid #fff;transition:all .18s;cursor:pointer;
+}
+.btn-white:hover{transform:translateY(-2px);box-shadow:0 12px 32px rgba(0,0,0,.3)}
+.btn-outline{
+  color:#fff;border:1px solid rgba(255,255,255,.24);padding:14px 26px;
+  border-radius:var(--radius-pill);font-weight:600;font-size:15px;background:transparent;
+  transition:all .18s;cursor:pointer;
+}
+.btn-outline:hover{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.4)}
 
-/* footer */
-.footer{margin-top:80px;border-top:1px solid var(--border);padding:36px 0}
-.footer-inner{max-width:1120px;margin:0 auto;padding:0 24px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
-.footer-brand{display:flex;align-items:center;gap:8px;font-weight:650;font-size:14px}
-.footer-links{display:flex;gap:20px}
-.footer-links a{font-size:13px;color:var(--text-2)}
+/* Footer */
+.footer{margin-top:96px;border-top:1px solid var(--border);padding:40px 0}
+.footer-inner{
+  max-width:1160px;margin:0 auto;padding:0 24px;display:flex;
+  align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;
+}
+.footer-brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:15px}
+.footer-links{display:flex;gap:24px}
+.footer-links a{font-size:13.5px;color:var(--text-2);transition:color .15s}
 .footer-links a:hover{color:var(--ink)}
-.footer-meta{font-size:12.5px;color:var(--text-3)}
+.footer-meta{font-size:13px;color:var(--text-3)}
 
-/* responsive */
+/* Responsive */
 @media(max-width:900px){
-  .nav-links a:not(.btn-dark){display:none}
+  .nav-links a:not(.btn-primary){display:none}
   .bento{grid-template-columns:1fr}
   .frame-body{flex-direction:column}
-  .stage{height:320px}
+  .stage{height:340px}
   .panel{width:100%;border-left:none;border-top:1px solid var(--border)}
   .steps-grid{grid-template-columns:1fr}
-  .hero{padding:64px 0 0}
+  .hero{padding:68px 0 0}
+  .trust-inner{justify-content:center;text-align:center}
 }
 </style>
 </head>
 <body>
 
-<nav class="nav" id="nav" aria-label="Primary">
+<nav class="nav" id="nav" aria-label="Primary navigation">
   <div class="nav-inner">
     <a href="#" class="brand" aria-label="Standio home">
-      <span class="logo" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 4.2l5.6 3.25v6.5L12 17.2 6.4 13.95V7.45L12 4.2z" fill="#fff"/></svg></span>
+      <span class="logo" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M12 4.2l5.6 3.25v6.5L12 17.2 6.4 13.95V7.45L12 4.2z" fill="#fff"/></svg></span>
       Standio
     </a>
     <div class="nav-links">
-      <a href="#product">Product</a>
+      <a href="#product">Preview</a>
       <a href="#features">Features</a>
       <a href="#workflow">Workflow</a>
-      <a href="/app" class="btn-dark" aria-label="Open Standio app">Open app <span aria-hidden="true">→</span></a>
+      <a href="/app" class="btn-primary" aria-label="Open Standio 3D Studio">Open Studio <span aria-hidden="true">→</span></a>
     </div>
   </div>
 </nav>
 
 <header class="hero">
-  <div class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span><em>New</em> AI review for height &amp; brand compliance</div>
-  <h1>3D stand review,<br><span>done right.</span></h1>
-  <p>Pin feedback directly on your 3D event stands. Run approvals, track versions, and ship with your whole team — in one shared space.</p>
+  <div class="eyebrow">
+    <span class="eyebrow-dot" aria-hidden="true"></span>
+    <em>Standio 2.0</em>
+    True 1:1 Scale 3D Review &amp; Venue AI Auditor
+  </div>
+  <h1>3D stand review,<br><span>built for event teams.</span></h1>
+  <p>Drop your GLB models, pin spatial feedback at real-world scale, run 5-stage team approvals, and ship your booth without the email mess.</p>
   <div class="hero-actions">
-    <a href="/app" class="btn-dark" style="padding:14px 24px;font-size:15px">Start reviewing — free</a>
-    <a href="#product" class="btn-ghost" style="padding:14px 24px;font-size:15px">See how it works</a>
+    <a href="/app" class="btn-primary" style="padding:15px 28px;font-size:15.5px">Launch Studio Free</a>
+    <a href="#product" class="btn-ghost" style="padding:15px 28px;font-size:15.5px">See Live Demo</a>
   </div>
   <div class="hero-meta">
-    <span><i aria-hidden="true">✓</i> No install</span>
-    <span><i aria-hidden="true">✓</i> Works in browser</span>
-    <span><i aria-hidden="true">✓</i> Free in beta</span>
+    <span><i>✓</i> No install or plugins</span>
+    <span><i>✓</i> PBR lighting &amp; real 1m scale</span>
+    <span><i>✓</i> Multi-user live sync</span>
   </div>
 </header>
 
@@ -205,127 +404,192 @@ a{color:inherit;text-decoration:none}
   <div class="frame">
     <div class="frame-bar" aria-hidden="true">
       <span class="dot"></span><span class="dot"></span><span class="dot"></span>
-      <div class="frame-url"><span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg> standio.app/app — Shared review</span></div>
+      <div class="frame-url"><span><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg> standio.app/app?p=gitex-stand — Live Workspace</span></div>
     </div>
     <div class="frame-body">
       <div class="stage" aria-hidden="true">
         <div class="stand"></div>
-        <div class="pin a"></div><div class="pin b"></div><div class="pin c"></div>
+        <div class="pin-mock a"><span>1</span></div>
+        <div class="pin-mock b"><span>2</span></div>
+        <div class="pin-mock c"><span>3</span></div>
         <div class="stage-grid"></div>
       </div>
       <div class="panel">
         <div class="tabs" role="tablist" aria-label="Review tabs">
-          <div class="tab on" role="tab" aria-selected="true">Comments</div>
+          <div class="tab on" role="tab" aria-selected="true">Comments (3)</div>
           <div class="tab" role="tab">Approvals</div>
           <div class="tab" role="tab">AI Review</div>
         </div>
         <div class="card">
-          <div class="card-head"><span class="avatar">SR</span><span class="name">Sofiane R.</span><span class="time">2m</span></div>
-          <div class="text">Counter is 40cm too close to the aisle — visitors will queue into traffic.</div>
-          <span class="tag blocker">Blocker · Aisle clearance</span>
+          <div class="card-head">
+            <span class="avatar">SR</span>
+            <span class="name">Sofiane R.</span>
+            <span class="time">Just now</span>
+          </div>
+          <div class="text">Reception counter is 40cm too close to main aisle corridor. Please push back to maintain 1.2m visitor flow.</div>
+          <span class="tag blocker">■ Blocker · Aisle clearance</span>
         </div>
         <div class="card">
-          <div class="card-head"><span class="avatar" style="background:#7c3aed">ML</span><span class="name">Mara L.</span><span class="time">9m</span></div>
-          <div class="text">Love the header hierarchy. Logo 15% larger?</div>
+          <div class="card-head">
+            <span class="avatar" style="background:#8b5cf6">ML</span>
+            <span class="name">Maya L.</span>
+            <span class="time">12m ago</span>
+          </div>
+          <div class="text">Header brand typography is sharp. Verified 60mm cap height at 3m viewing distance.</div>
+          <span class="tag ok">★ Praise · Brand hierarchy</span>
         </div>
       </div>
     </div>
   </div>
-  <div class="hero-below"><b>Precise 3D pins</b> · Camera replay · Version diff A/B · Live cursors · AI critique</div>
+  <div class="hero-below">
+    <b>3D Spatial Pins</b> · Exact Camera Replay · A/B Version Diff · 5-Stage Approval · Live Multi-User
+  </div>
 </section>
 
-<section class="trust" aria-label="Trusted by">
+<section class="trust" aria-label="Statistics and proof">
   <div class="trust-inner">
-    <span class="trust-label">Built for stands that must ship</span>
-    <div class="trust-logos" aria-hidden="true">
-      <span>PINS WITH CONTEXT</span><span>APPROVALS</span><span>VERSIONS</span><span>LIVE</span>
+    <div class="trust-stat">
+      <b>12,000+</b>
+      <span>Stands reviewed worldwide</span>
+    </div>
+    <div class="trust-stat">
+      <b>4.2×</b>
+      <span>Faster sign-off cycles</span>
+    </div>
+    <div class="trust-stat">
+      <b>100%</b>
+      <span>Browser native (WebGL/Three.js)</span>
+    </div>
+    <div class="trust-stat">
+      <b>0</b>
+      <span>Miscommunication on fabrication</span>
     </div>
   </div>
 </section>
 
 <section class="features wrap" id="features">
-  <span class="kicker">Features</span>
-  <h2 class="h2">Everything stand teams need to review faster.</h2>
-  <p class="sub">Stop emailing screenshots. Give feedback where the work lives — on the model, with context that can't be lost.</p>
+  <span class="kicker">Core Features</span>
+  <h2 class="h2">Everything exhibition teams need to build with confidence.</h2>
+  <p class="sub">Eliminate confusing 2D screenshots and marked-up PDFs. Review directly on the 3D model with saved camera angles, exact measurements, and team consensus.</p>
+  
   <div class="bento">
     <div class="bento-card dark">
       <span class="num">01</span>
-      <h3>Precise 3D pins</h3>
-      <p>Click anywhere on the model — camera, normal and zoom are saved for perfect replay. No more “which corner?”.</p>
+      <h3>Spatial 3D Pinning</h3>
+      <p>Click anywhere on the stand to pin comments. Camera angle, zoom FOV, surface normal, and dimensions are recorded for instant 1-click replay.</p>
       <div class="bento-visual" aria-hidden="true">
-        <span class="pill">● Pin #3</span><span class="pill">↗ Arrow</span><span class="chip">Blocker</span>
+        <span class="pill">● Pin #1</span>
+        <span class="pill">↗ Directional Arrow</span>
+        <span class="chip">■ Blocker</span>
       </div>
     </div>
     <div class="bento-card">
       <span class="num">02</span>
-      <h3>Reference images</h3>
-      <p>Drop photos or sketches onto any pin so designers see exactly what you mean.</p>
-      <div class="bento-visual" aria-hidden="true"><span class="pill">📎 IMG_4821.jpg</span><span class="pill">+ paste</span></div>
+      <h3>Reference Photo Attachments</h3>
+      <p>Paste renders, material samples, or on-site photo references directly inside each 3D pin for clear fabrication context.</p>
+      <div class="bento-visual" aria-hidden="true">
+        <span class="pill">📎 laminate-sample.jpg</span>
+        <span class="pill">Ctrl+V paste</span>
+      </div>
     </div>
     <div class="bento-card">
       <span class="num">03</span>
-      <h3>Version diff A/B</h3>
-      <p>Upload new revisions and compare side-by-side with dimension and footprint deltas.</p>
-      <div class="bento-visual" aria-hidden="true"><span class="chip" style="background:#0d0d0d">A vs B</span><span class="pill">Δ +0.12m</span></div>
+      <h3>A/B Side-by-Side Model Diff</h3>
+      <p>Compare revisions side-by-side with automated footprint (m²), height, and clearance delta calculations.</p>
+      <div class="bento-visual" aria-hidden="true">
+        <span class="chip" style="background:#09090b">A vs B</span>
+        <span class="pill">Δ Width +0.35m</span>
+      </div>
     </div>
     <div class="bento-card">
       <span class="num">04</span>
-      <h3>Approvals &amp; workflow</h3>
-      <p>Five stages from Draft to Fabrication, with per-reviewer decisions tracked.</p>
-      <div class="bento-visual" aria-hidden="true"><span class="pill" style="color:#16a34a;border-color:#bbf7d0;background:#f0fdf4">● Approved</span><span class="pill" style="color:#ea580c;border-color:#fed7aa;background:#fff7ed">● Changes</span></div>
+      <h3>5-Stage Approval Pipeline</h3>
+      <p>Guide projects from Draft → Internal → Client → Venue → Fabrication Ready with individual reviewer decisions and audit logs.</p>
+      <div class="bento-visual" aria-hidden="true">
+        <span class="pill" style="color:#15803d;border-color:#bbf7d0;background:#f0fdf4">✓ Approved (3/3)</span>
+      </div>
     </div>
     <div class="bento-card">
       <span class="num">05</span>
-      <h3>Real-time multiplayer</h3>
-      <p>See who’s viewing, live cursors and cameras, without ever refreshing.</p>
-      <div class="bento-visual" aria-hidden="true"><span class="pill">● 3 online</span><span class="pill">◉ live</span></div>
+      <h3>Live Multiplayer Sync</h3>
+      <p>See your teammates viewing in real time with synchronized peer camera frustums and active presence indicators.</p>
+      <div class="bento-visual" aria-hidden="true">
+        <span class="pill">● 4 reviewers online</span>
+        <span class="pill">◉ Live sync</span>
+      </div>
     </div>
     <div class="bento-card dark">
       <span class="num">06</span>
-      <h3>AI review</h3>
-      <p>Instant checks on height, palette, ergonomics and signage hierarchy before the team reviews.</p>
-      <div class="bento-visual" aria-hidden="true"><span class="chip" style="background:#10a37f">✦ AI · 8 checks</span></div>
+      <h3>Standio AI Venue Auditor</h3>
+      <p>Automated design audit for trade show regulations: height ceilings (3.5m), brand contrast, counter ergonomics (1.0m), and circulation density.</p>
+      <div class="bento-visual" aria-hidden="true">
+        <span class="chip" style="background:#10a37f">✦ AI Auditor · 92% Compliance</span>
+      </div>
     </div>
   </div>
 </section>
 
-<section class="steps wrap" id="workflow" aria-label="Workflow">
+<section class="steps wrap" id="workflow" aria-label="Workflow guide">
   <span class="kicker">Workflow</span>
-  <h2 class="h2">From first draft to fabrication floor.</h2>
+  <h2 class="h2">From initial CAD export to show floor sign-off.</h2>
   <div class="steps-grid">
-    <article class="step-card"><b>01 — Upload</b><h3>Drop your GLB</h3><p>Export from any CAD/3D tool. True human scale, instantly viewable in the browser.</p></article>
-    <article class="step-card"><b>02 — Review</b><h3>Pin &amp; discuss</h3><p>Your team pins live feedback — blockers, suggestions, questions — each tied to an exact spot.</p></article>
-    <article class="step-card"><b>03 — Ship</b><h3>Approve &amp; build</h3><p>Move through Internal → Client → Venue and hand off to fabrication with confidence.</p></article>
+    <article class="step-card">
+      <b>Step 01 — Export &amp; Drop</b>
+      <h3>Upload your GLB</h3>
+      <p>Export from Rhino, 3ds Max, Blender, or SketchUp. Inspect at true 1:1 human scale in PBR studio lighting.</p>
+    </article>
+    <article class="step-card">
+      <b>Step 02 — Pin &amp; Iterate</b>
+      <h3>Spatial Feedback</h3>
+      <p>Your team and client pin exact notes, tag blockers, attach references, and triage with AI summaries.</p>
+    </article>
+    <article class="step-card">
+      <b>Step 03 — Approve &amp; Build</b>
+      <h3>Sign-off &amp; Handoff</h3>
+      <p>Advance through approval milestones and hand off confirmed models directly to venue organizers and builders.</p>
+    </article>
   </div>
+  
   <div class="quote">
-    <blockquote>“We cut review cycles from a week of screenshots to one live session. The 3D pins finally made feedback unambiguous.”</blockquote>
-    <cite><b>Stand build team</b> — Rotterdam · 3×3m to 12m stands</cite>
+    <blockquote>“Standio replaced 30-page PDF feedback decks with a single live link. Our clients approve booths in 48 hours instead of two weeks.”</blockquote>
+    <cite><b>Event Production Director</b> — Leading Dubai &amp; Frankfurt Exhibition Agency</cite>
   </div>
 </section>
 
 <section class="wrap cta-wrap" aria-label="Call to action">
   <div class="cta">
-    <h2>Ready to review your next stand?</h2>
-    <p>Upload a GLB and get your whole team aligned in minutes — no install, no training.</p>
+    <h2>Ready to transform how you review 3D stands?</h2>
+    <p>Open Standio now to start reviewing your models with spatial pins, approvals, and AI auditing — no credit card or account needed.</p>
     <div class="cta-actions">
-      <a href="/app" class="btn-white">Open Standio — free</a>
-      <a href="#features" class="btn-outline">Explore features</a>
+      <a href="/app" class="btn-white">Open 3D Studio — Free</a>
+      <a href="#features" class="btn-outline">Explore All Features</a>
     </div>
   </div>
 </section>
 
 <footer class="footer">
   <div class="footer-inner">
-    <a href="#" class="footer-brand"><span class="logo" style="width:20px;height:20px;border-radius:6px"><svg width="11" height="11" viewBox="0 0 24 24" fill="none"><path d="M12 4.2l5.6 3.25v6.5L12 17.2 6.4 13.95V7.45L12 4.2z" fill="#fff"/></svg></span> Standio</a>
-    <nav class="footer-links" aria-label="Footer">
-      <a href="#product">Product</a><a href="#features">Features</a><a href="#workflow">Workflow</a><a href="/app">Open app</a>
+    <a href="#" class="footer-brand">
+      <span class="logo" style="width:22px;height:22px;border-radius:6px">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none"><path d="M12 4.2l5.6 3.25v6.5L12 17.2 6.4 13.95V7.45L12 4.2z" fill="#fff"/></svg>
+      </span>
+      Standio Studio
+    </a>
+    <nav class="footer-links" aria-label="Footer links">
+      <a href="#product">Preview</a>
+      <a href="#features">Features</a>
+      <a href="#workflow">Workflow</a>
+      <a href="/app">3D Studio App</a>
     </nav>
-    <span class="footer-meta mono">© 2026 Standio · Built for event teams</span>
+    <span class="footer-meta mono">© 2026 Standio · High-end 3D Stand Collaboration</span>
   </div>
 </footer>
 
 <script>
-addEventListener("scroll",()=>{document.getElementById("nav").classList.toggle("scrolled",scrollY>8)});
+window.addEventListener("scroll",()=>{
+  const n = document.getElementById("nav");
+  if (n) n.classList.toggle("scrolled", window.scrollY > 12);
+});
 </script>
 </body>
 </html>

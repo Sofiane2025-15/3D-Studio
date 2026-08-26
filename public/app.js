@@ -275,12 +275,28 @@ $("#authGuestBtn").addEventListener("click", () => {
   if (wsReady) sendRaw({ type: "hello", id: me.id, name: me.name, hue: me.hue, projectId: currentProjectId });
   toast("Welcome, " + me.name);
 });
-$("#gateGuestBtn").addEventListener("click", () => {
+
+function handleGuestJoin() {
+  const customName = $("#gateGuestName")?.value.trim();
+  if (customName) {
+    me = { ...me, name: customName.slice(0, 40) };
+    store.me = me;
+    renderMe();
+  }
   unlockApp();
-  if (me.name.startsWith("Guest ")) showAuthModal();
+  if (wsReady) sendRaw({ type: "hello", id: me.id, name: me.name, hue: me.hue, projectId: currentProjectId });
+  toast("Welcome, " + me.name);
+}
+
+$("#gateGuestBtn")?.addEventListener("click", handleGuestJoin);
+$("#gateGuestName")?.addEventListener("keydown", (e) => {
+  if (e.key === "Enter") {
+    e.preventDefault();
+    handleGuestJoin();
+  }
 });
-$("#authCancel").addEventListener("click", hideAuthModal);
-$("#authModal").addEventListener("click", (e) => { if (e.target.id === "authModal") hideAuthModal(); });
+$("#authCancel")?.addEventListener("click", hideAuthModal);
+$("#authModal")?.addEventListener("click", (e) => { if (e.target.id === "authModal") hideAuthModal(); });
 
 function renderMe() {
   const img = $("#meAvatarImg");
